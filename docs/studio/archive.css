@@ -11,7 +11,7 @@
   font-display: swap;
 }
 :root {
-  --paper: #fff8eb;
+  --paper: #fff0f5;
   --ink: #241a24;
   --plum: #68183d;
   --coral: #f45336;
@@ -76,8 +76,9 @@ a:hover { text-decoration: underline }
   background: var(--gold);
   color: var(--ink);
   border-radius: 50%;
-  min-width: 2rem;
-  height: 2rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: .5rem;
   letter-spacing: 0;
 }
 .route {
@@ -143,7 +144,7 @@ figcaption, .reading > a, .downloads, .end, .viewerHead, .viewerFoot {
   z-index: -1;
 }
 .artFrame {
-  background: #fffcf6;
+  background: #fffafd;
   border: 1.5px solid var(--ink);
   border-radius: var(--radius);
   overflow: hidden;
@@ -172,7 +173,7 @@ figcaption, .reading > a, .downloads, .end, .viewerHead, .viewerFoot {
 .collection[data-index="2"] .print img { padding: 4% }
 .collection[data-index="1"] .print img { object-position: center bottom }
 .artLabel { padding: 1.1rem 1.3rem; min-height: 92px }
-.artLabel h3 { font-size: clamp(1.7rem, 2.6vw, 2.25rem) }
+.artLabel h2 { font-size: clamp(1.7rem, 2.6vw, 2.25rem); letter-spacing: -.045em; line-height: 1.08 }
 .artLabel > div:first-child { margin-right: auto }
 .artLabel small { display: block; margin-bottom: .24rem }
 .file {
@@ -219,18 +220,18 @@ figcaption, .reading > a, .downloads, .end, .viewerHead, .viewerFoot {
 .sectionHead > p { max-width: 36ch }
 .scene {
   border-radius: 50px;
-  padding: .25rem;
+  padding: .5rem;
   gap: .15rem;
-  background: #f0e5d6;
+  background: #f5dbe5;
   flex-shrink: 0;
 }
 .scene button {
   min-height: 44px;
-  padding: .3rem 1.45rem;
+  padding: .625rem 1.45rem;
   border-radius: 100px;
   font-weight: 570;
 }
-.scene button:hover { background: #f9f0e6 }
+.scene button:hover { background: #ffe9f0 }
 .scene button[aria-pressed=true] { background: var(--plum); color: var(--paper) }
 .alternates, .prints, .field { display: grid; gap: clamp(16px, 2.2vw, 34px) }
 .alternates { grid-template-columns: repeat(3, minmax(0, 1fr)) }
@@ -282,6 +283,7 @@ figcaption .file:hover { text-decoration: none; background: var(--gold) }
 .decision span { font-size: 1.25rem; line-height: 1 }
 .decision:hover { background: var(--gold); color: var(--ink); text-decoration: none }
 .reading > a {
+  padding-block: .75rem;
   min-height: 3.75rem;
   border-bottom: 1px solid var(--rule);
   font-size: clamp(1.15rem, 1.7vw, 1.6rem);
@@ -308,7 +310,7 @@ footer p { max-width: 45ch }
   flex-wrap: wrap;
   gap: 1rem;
 }
-.downloads a { min-height: 48px; display: inline-flex; align-items: center; padding: 0 .6rem }
+.downloads a { min-height: 48px; display: inline-flex; align-items: center; padding: .625rem .75rem }
 .downloads a:first-child, .downloads a:nth-child(2) {
   background: var(--gold);
   color: var(--ink);
@@ -335,7 +337,7 @@ dialog::backdrop { background: #160c17db }
 dialog[data-type=phone] { width: min(94vw, 520px) }
 dialog[data-type=art] { width: min(94vw, 860px) }
 .viewerHead, .viewerFoot { padding: .65rem 1rem }
-.viewerHead h3 { font-size: 1.35rem; letter-spacing: -.03em }
+.viewerHead h2 { font-size: 1.35rem; letter-spacing: -.03em }
 .viewerHead button { background: var(--ink); flex-shrink: 0; font-size: 1.9rem }
 .stage {
   background: var(--art, #e9ddcf);
@@ -345,7 +347,7 @@ dialog[data-type=art] { width: min(94vw, 860px) }
 .stage img { width: 100%; max-height: max(175px, calc(94vh - 144px)); max-height: max(175px, calc(94dvh - 144px)); object-fit: contain }
 dialog[data-type=phone] .stage img { width: auto }
 dialog[data-type=art] .stage img { padding: min(2vw, 24px) }
-.viewerFoot .file { padding-inline: 1rem; border-radius: 40px; background: var(--gold); color: var(--ink) }
+.viewerFoot .file { padding: .625rem 1rem; border-radius: 40px; background: var(--gold); color: var(--ink) }
 
 @media (prefers-reduced-motion: no-preference) {
   button, .expand, .decision, .file { transition: color .16s, background-color .16s }
@@ -358,7 +360,7 @@ dialog[data-type=art] .stage img { padding: min(2vw, 24px) }
   .jump { gap: .9rem }
   .jump button { font-size: .86rem }
   .artLabel { padding: .8rem; gap: .5rem }
-  .artLabel small { font-size: .68rem }
+  .artLabel small { font-size: .75rem }
   .sectionHead { flex-wrap: wrap; gap: 1.4rem }
   .sectionHead > p { max-width: 48ch }
   .alternates p, figcaption p { font-size: .96rem }
@@ -397,7 +399,7 @@ dialog[data-type=art] .stage img { padding: min(2vw, 24px) }
   .downloads { gap: .45rem }
   .downloads a:first-child, .downloads a:nth-child(2) { padding-inline: 1rem }
   .scene { width: 100% }
-  .scene button { flex: 1; padding-inline: .45rem; font-size: .95rem }
+  .scene button { flex: 1; padding-inline: .625rem; font-size: .95rem }
   .jump { gap: 0 1rem }
   .jump button { font-size: .87rem }
   .sectionHead h2 { font-size: clamp(2.25rem, 10vw, 3.3rem) }
@@ -410,8 +412,8 @@ dialog[data-type=art] .stage img { padding: min(2vw, 24px) }
   .intro { gap: 1.5rem }
   .intro h1 { margin-block: .24em }
   .artLabel { padding: .7rem; gap: .23rem }
-  .artLabel h3 { font-size: 1.45rem }
-  .artLabel small { font-size: .61rem; letter-spacing: .015em }
+  .artLabel h2 { font-size: 1.45rem }
+  .artLabel small { font-size: .75rem; letter-spacing: .015em }
   .artLabel .file { font-size: .79rem }
   .step { gap: .18rem }
   .step button { width: 42px; height: 42px }

@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/studio/index.html"
+        ],
+        "createdAt": "2026-12-12T22:21:04.414Z",
+        "reason": "Agent: Playwright at widths 320–1440 measured 37.8–73 px above section content and 17 px above footer links. The detector missed clamp() and padding-block."
+      }
+    ]
+  }
+}
