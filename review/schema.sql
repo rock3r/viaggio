@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS comments (
+  id TEXT PRIMARY KEY,
+  room TEXT NOT NULL REFERENCES rooms(id),
+  owner TEXT NOT NULL,
+  author TEXT NOT NULL,
+  target TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS by_room ON comments(room, created);

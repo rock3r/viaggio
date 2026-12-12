@@ -12,6 +12,12 @@ A Jetpack Compose travel companion, built twelve ways and narrowed to nine. Open
 
 **Interchange** opens first. Its route stripes lead from boarding time and gate to the rest of the trip. Two of three AI reviewers chose it overall. The third preferred Hanami, whose gate tile doubles as a sign you can show someone across a crowded lounge. [Read the ballots and disagreements](docs/jury.md).
 
+## Watch and review
+
+The [design gallery](https://rock3r.github.io/viaggio/) has a solo walkthrough of every finalist in portrait, landscape, an expanded foldable window and a tablet window. Changing a design or device keeps the playhead at the same moment. Tap the 60 fps label to see browser playback statistics and step by one frame. [Films](https://rock3r.github.io/viaggio/?film=0) contains two comparisons and three solo gestures. [Archive](https://rock3r.github.io/viaggio/studio/) collects original artwork, screenshots, alternate directions and studio notes.
+
+Review links enable shared notes. Anyone holding one can read the thread and add comments. A note can point to a particular screen, comparison, or frame. **Share → Copy public view** omits the review key. Offline files show the public gallery. The [review service](review/README.md) runs separately from the travel API.
+
 ## Take the trip
 
 The trip is fictional. It is 09:43 in Milan on 18 May 2027. You have 42 minutes before boarding NH 208. The arrival at Haneda is the next morning. Times in this demo stay fixed so every design faces the same test.

@@ -3,69 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Viaggio — Nine ways to Tokyo</title>
-<meta name="description" content="Compare nine Android travel designs in Jetpack Compose, from boarding at Malpensa to arrival at Haneda.">
-<meta name="theme-color" content="#f6f5ef">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fff9f3">
+<title>Viaggio · Nine ways to Tokyo</title>
+<meta name="description" content="A travel app imagined nine ways. Watch the Android walkthroughs, compare the designs and explore the artwork.">
+<meta property="og:image" content="https://rock3r.github.io/viaggio/winners.jpg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="gallery.css">
 <script src="gallery.js" defer></script>
+<script src="feedback.js" defer></script>
 </head>
 <body>
 <header>
-  <a class="brand" href="./" aria-label="Viaggio home">
-    <svg viewBox="0 0 54 44" width="50" height="43" aria-hidden="true">
-      <path d="M1 4h12l14 24L41 4h12L32 40q-5 7-10 0Z" fill="#163ff5"/>
-      <circle cx="27" cy="8" r="6.8" fill="#fe5c32"/>
-    </svg>
-    Viaggio
+  <a class="brand" id="home" href="./">
+    <svg viewBox="0 0 54 44" width="44" height="38" aria-hidden="true">
+      <path d="M1 4h12l14 24L41 4h12L32 40q-5 7-10 0Z" fill="currentColor"/>
+      <circle cx="27" cy="8" r="6.8" fill="var(--hot)"/>
+    </svg>Viaggio
   </a>
-  <div class="stamp">MXP <svg width="86" height="20" viewBox="0 0 86 20" fill="none" aria-hidden="true"><path d="M0 10h29M57 10h29" stroke="currentColor" stroke-dasharray="3 3"/><path d="M35 3l2 5 5-.1-4-7h3l7 7h5q5 2 0 4h-5l-7 7h-3l4-7h-5l-2 5h-2l1-7-1-7Z" fill="currentColor"/></svg> HND</div>
-  <nav>
-    <a class="repo" href="https://github.com/rock3r/viaggio">Source ↗</a>
-    <a class="install" href="https://github.com/rock3r/viaggio/releases/latest/download/viaggio.apk">Get APK ↓</a>
+  <nav aria-label="Gallery">
+    <button data-tab="design">Designs</button>
+    <button data-tab="compare">Compare</button>
+    <button data-tab="films">Films</button>
+    <a class="archive" href="studio/">Archive</a>
   </nav>
+  <div class="actions">
+    <button id="review" class="pill pale" hidden><span data-icon="chat"></span>Feedback <small id="count"></small></button>
+    <button id="share" class="pill solid"><span data-icon="share"></span>Share</button>
+  </div>
 </header>
 <main>
-  <div class="heading">
-    <div><h1>Nine ways to Tokyo<span>.</span></h1>
-    <p>One trip. Three AI design teams. Nine finalists in Jetpack Compose.</p></div>
-    <a class="why" href="#notes">Jury notes ↓</a>
-  </div>
-  <div class="toolbar">
-    <div class="families" role="group" aria-label="Compare a design family"></div>
-    <label class="screen">View <select aria-label="Choose a screen"></select></label>
-  </div>
-  <div class="deck"></div>
-  <div class="filmbar">
-    <div><h2>In motion</h2><p>Two nine-second recordings from the Android emulator.</p></div>
-    <div class="films">
-      <button class="watch" data-clip="gate-change" data-name="B12 to B18 · Hanami, Dispatch, Interchange">▶ &nbsp; Gate change</button>
-      <button class="watch" data-clip="gestures" data-name="Gate sign, clock and hotel · Hanami, Interval, Airpost">▶ &nbsp; Gestures</button>
+<section id="design">
+  <div id="lineup" role="group" aria-label="Choose a design"></div>
+  <div class="canvas">
+    <div class="intro">
+      <div class="eyebrow"><span id="motif"></span><span id="family"></span></div>
+      <h1 id="title"></h1>
+      <p class="lead" id="story"></p>
+      <div class="devices" role="group" aria-label="Device layout"></div>
+      <div class="art" aria-hidden="true"></div>
     </div>
+    <div id="stage"></div>
   </div>
-  <section id="notes">
-    <div><small>01 / Decision</small><h2>Start with Interchange.</h2></div>
-    <div class="essay">
-      <p>Boarding time and gate matter most when the airport gets loud. Interchange pairs them at the same scale. The stripes become a route through your bookings, with a bright ring for the next stop.</p>
-      <p>For a friendlier first impression, try Hanami. Tap the gate to turn your phone into a sign a companion can read across the lounge. For a frequent flyer, try Dispatch. Its gate number stays in the same part of the layout when the flight opens.</p>
-      <p>Three independent AI design reviewers compared twelve candidates on visual identity, travel under pressure and interaction design. They ranked the work again at 320 dp and 130% text size. These are expert simulations. A field test with travellers is still needed.</p>
-      <a href="https://github.com/rock3r/viaggio/blob/main/docs/jury.md">Read the votes and trade-offs ↗</a>
-    </div>
-  </section>
-  <section>
-    <div><small>02 / Try it</small><h2>Same trip, new look.</h2></div>
-    <div class="essay">
-      <p>Open the APK and tap the palette in the top corner. Your Tokyo itinerary stays in place. Try a gate change in Flight details, review a sample train email under Add booking, then share a snapshot with or without notes.</p>
-      <p>The gallery uses Android emulator captures. Widget views show the top of the Home screen. The trip and flight feed are fictional. Use the Android app for touch, motion and live state.</p>
-      <a href="https://github.com/rock3r/viaggio/releases/latest">Build and install notes ↗</a>
-    </div>
-  </section>
+  <div class="striphead">
+    <div><h2>Screen by screen</h2><p id="description"></p></div>
+    <div class="paging"><button class="prev pale round" data-icon="prev" aria-label="Previous screens"></button><button class="next pale round" data-icon="next" aria-label="More screens"></button></div>
+  </div>
+  <div id="stills"></div>
+  <div class="specs"><div><small>Art direction</small><h3 id="theme"></h3></div><div><small>Typefaces</small><h3 id="type"></h3></div><div><small>Palette</small><div class="swatches"></div></div><a id="notes" class="pill pale">Studio notes</a></div>
+</section>
+<section id="compare" hidden>
+  <div class="section-title"><h1>Side by side</h1><p>Choose the same moment in three designs. Open any screen to inspect it.</p></div>
+  <div class="toolbar"><div id="families" role="group" aria-label="Comparison set"></div><label>Screen <select id="scene"></select></label></div>
+  <div id="deck"></div>
+</section>
+<section id="films" hidden>
+  <div class="section-title"><h1>In motion</h1><p>Watch the same gate change in three designs, then try the little interactions that set each one apart.</p></div>
+  <div id="film-tabs"></div>
+  <div id="cinema"></div>
+</section>
+<section id="resources">
+  <div><small>MXP &nbsp; / &nbsp; HND &nbsp; &nbsp;·&nbsp; &nbsp; 18–26 MAY</small><h2>Nine ways to Tokyo.</h2><p>One fictional trip. Three design teams of AI agents. Twelve Android prototypes in Jetpack Compose, narrowed to nine by three AI reviewers.</p></div>
+  <div class="links">
+    <a class="pill solid archive" href="studio/">Explore the archive</a>
+    <a class="pill pale" href="https://github.com/rock3r/viaggio/releases/latest/download/viaggio.apk">Get Android APK</a>
+    <a href="https://github.com/rock3r/viaggio/blob/main/docs/jury.md">Jury notes</a>
+    <a href="https://github.com/rock3r/viaggio/releases/latest/download/viaggio-gallery.zip">Offline gallery</a>
+    <a href="https://github.com/rock3r/viaggio">Source</a>
+  </div>
+</section>
 </main>
-<footer><span>Viaggio / Android design studies</span><a href="#">Back to top ↑</a></footer>
-<dialog id="viewer" aria-labelledby="modalName">
-  <div class="modalhead"><span id="modalName"></span><button aria-label="Close" class="close">×</button></div>
-  <div class="media"></div>
-  <div class="prevnext"><button aria-label="Previous design">← Previous</button><button aria-label="Next design">Next →</button></div>
+<footer><span>Viaggio &nbsp; / &nbsp; Android design studies</span><a href="https://github.com/rock3r/viaggio/blob/main/docs/verification.md">How we tested</a></footer>
+<div id="player">
+  <div class="screen">
+    <video id="video" playsinline muted preload="metadata"></video>
+    <button id="cover" aria-label="Play walkthrough"><span data-icon="play"></span></button>
+  </div>
+  <div class="transport">
+    <button id="toggle" aria-label="Play"><span data-icon="play"></span></button>
+    <span id="time">0:00</span>
+    <input type="range" min="0" max="12" value="0" step="0.0166666667" aria-label="Scrub recording">
+    <button id="speed" title="Playback speed">1×</button>
+    <button class="annotate" hidden data-icon="chat" aria-label="Comment on this frame" title="Comment on this frame"></button>
+    <button id="expand" data-icon="expand" aria-label="Enlarge recording"></button>
+  </div>
+  <div class="meta"><button id="quality" title="Playback details" aria-expanded="false" aria-controls="stats"></button><a id="download" download>Download MP4</a></div>
+  <div id="stats" hidden>
+    <strong>Playback details</strong>
+    <p id="frames"></p>
+    <p id="dropped"></p>
+    <p>These are 60 fps renders of the Android app. The counters describe playback in this browser. Still moments hold the same image.</p>
+    <div><button id="stepBack">−1 frame</button><button id="stepForward">+1 frame</button></div>
+  </div>
+  <div class="error" hidden>This recording couldn’t load. <button id="retry">Try again</button></div>
+</div>
+<dialog id="large"><button class="close round" data-icon="close" aria-label="Close video"></button><div class="mount"></div></dialog>
+<dialog id="still">
+  <div class="caption"><strong></strong><button class="close round" data-icon="close" aria-label="Close image"></button></div>
+  <div class="image"></div>
+  <div class="controls"><button class="prev round" data-icon="prev" aria-label="Previous image"></button><button hidden class="annotate pill pale">Comment</button><button id="share-image" data-icon="share" aria-label="Share image"></button><a download>Save image</a><button class="next round" data-icon="next" aria-label="Next image"></button></div>
 </dialog>
+<dialog id="sharing" class="sheet">
+  <div class="caption"><h2>Share this view</h2><button class="close round pale" data-icon="close" aria-label="Close share options"></button></div>
+  <p id="share-info"></p><input id="url" readonly aria-label="Share link">
+  <button id="copy" class="pill solid">Copy link</button>
+  <button id="public" class="pill pale" hidden>Copy public view</button>
+</dialog>
+<dialog id="drawer" class="sheet">
+  <div class="caption"><h2>Feedback</h2><button class="close round pale" data-icon="close" aria-label="Close feedback"></button></div>
+  <p>Everyone with this review link can read and add notes. Names are self-chosen.</p>
+  <form id="form">
+    <strong id="context"></strong>
+    <input id="name" autocomplete="nickname" aria-label="Your name" required maxlength="40" placeholder="Your name">
+    <textarea id="note" aria-label="Feedback" required maxlength="1200" rows="3" placeholder="What caught your eye?"></textarea>
+    <div class="caption"><button type="submit" class="pill solid">Send feedback</button><button type="button" class="pill pale" id="invite">Share link</button></div>
+  </form>
+  <p id="status" role="status"></p><div id="comments"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
 </body>
 </html>

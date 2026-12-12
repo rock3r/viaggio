@@ -14,11 +14,35 @@ The figures below describe tests on a development machine and an isolated API 37
 | System integration | The optimized app pinned its widget through the launcher. Tapping the lower action showed Haneda 07:30 +1, the body opened NH 208, and the changed gate propagated. The notification record carried PROMOTED_ONGOING. The system chip displayed B18 and opened the update. The widget followed all nine palettes. |
 | Android AppFunctions | Checked service registration, binding permission and the generated nextFlight metadata inside the APK. External invocation from an assistant remains untested. |
 | Local service | Three Node tests passed. Checked authorization, duplicate handling, atomic batches, note exclusion and read-only MCP. The smoke script called get_flight over stdio, posted a booking from Android via ADB reverse and fetched it back over REST. A simultaneous two-device session remains untested. |
-| Gallery | All 117 images decoded locally. Both recordings played, gallery zoom and keyboard navigation worked, and the page stayed within viewport widths of 320, 390, 770, 1024 and 1440 CSS pixels. Phone comparison on narrow displays scrolls horizontally within the gallery. |
+| Gallery | All 117 images decoded locally. The first edition’s two recordings played, gallery zoom and keyboard navigation worked, and the page stayed within viewport widths of 320, 390, 770, 1024 and 1440 CSS pixels. Phone comparison on narrow displays scrolls horizontally within the gallery. |
 
 ## Adaptation and motion
 
-The gallery contains eight phone scenes, two narrow scenes at 320 dp and 130% type, two 1200 × 800 dp tablet scenes and one crop of the launcher widget with its Live Update per finalist. The app screens were captured on the debug build with deterministic entry points. The launcher crops came from the optimized showcase build. Recordings combine three emulator captures with labels. They illustrate interactions and cannot establish frame pacing.
+The gallery contains eight phone scenes, two narrow scenes at 320 dp and 130% type, two 1200 × 800 dp tablet scenes and one crop of the launcher widget with its Live Update per finalist. The app screens were captured on the debug build with deterministic entry points. The launcher crops came from the optimized showcase build. The two original 30 fps comparison edits were replaced with the following 60 fps set.
+
+### Motion capture
+
+The updated gallery contains 36 solo tours, three solo gestures and two comparisons. All nine finalists run through the same gate change, itinerary and hotel sequence in four emulator window sizes. The landscape and expanded foldable cases use resized windows on the emulator. They do not simulate hinge physics.
+
+| Layout | Video pixels | Density |
+|---|---:|---:|
+| Portrait | 720 × 1616 | 280 dpi |
+| Landscape | 1616 × 720 | 280 dpi |
+| Expanded foldable | 1260 × 1052 | 240 dpi |
+| Tablet | 1680 × 1120 | 224 dpi |
+
+The first recordings used variable-rate screen captures. The new walkthroughs advance the Compose test clock by one tick per frame. Android finishes drawing before each screen sample. Reading holds reuse the settled image. The encoder sets H.264 presentation timestamps at 1/60 s and does no motion interpolation. These deterministic renders illustrate the interactions. Measuring real-time frame pacing requires a separate device benchmark. Playback counters come from the browser and depend on the viewing device.
+
+The recording script requires an isolated disposable emulator with both debug APKs installed, FFmpeg with libx264, ImageMagick, Python 3 and cwebp. It changes the emulator window and animation settings. The Android test is opt-in.
+
+```sh
+scripts/record-motion.sh
+LAYOUTS=portrait SCENE=touch DESIGNS="1 7 10" scripts/record-motion.sh
+python3 scripts/encode-motion.py
+python3 scripts/encode-motion.py --gestures
+python3 scripts/encode-motion.py --verify
+python3 scripts/encode-motion.py --gestures --verify
+```
 
 The Android UX launch probe exercised the default Interchange design at the sizes below after a fresh start. The process survived all six sizes with no detected clipping or letterboxing. All 54 measured touch targets met the 48 dp floor. Tab traversed five distinct controls. The compact landscape header was revised after an earlier run left the time and gate below the fold.
 
