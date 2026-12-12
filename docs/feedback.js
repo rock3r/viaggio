@@ -5,7 +5,7 @@ const drawer=by('#drawer'), sharing=by('#sharing')
 function targetNow(){
   if(zoom)return 's:'+zoom.join(':')
   if(tab==='compare')return 'c:'+group+':'+scene
-  const frame=Math.round(video.currentTime*60)
+  const frame=frameIndex()
   return (tab==='films'?'f:'+film:'d:'+design+':'+layout)+':'+frame
 }
 function describe(target){

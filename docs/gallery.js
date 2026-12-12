@@ -113,7 +113,7 @@ function hint(message){
   toastId=setTimeout(()=>node.hidden=true,2400)
 }
 function viewURL(includeTime=false, includeKey=true){
-  const link=new URL(location.href)
+  const link=new URL(location.protocol==='file:'?'https://rock3r.github.io/viaggio/':location.href)
   link.search=''
   if(!includeKey)link.hash=''
   if(tab==='design'){
@@ -125,7 +125,7 @@ function viewURL(includeTime=false, includeKey=true){
     link.searchParams.set('scene',scene)
   }
   if(zoom)link.searchParams.set('image',zoom.join('-'))
-  else if(includeTime && tab!=='compare')link.searchParams.set('t',video.currentTime.toFixed(3))
+  else if(includeTime && tab!=='compare')link.searchParams.set('t',video.currentTime.toFixed(6))
   return link.href
 }
 function sync(){
@@ -229,10 +229,23 @@ for (const d of all('dialog')){
 }
 function playerHome(){return tab==='films'?by('#cinema'):by('#stage')}
 let rate=1
+// The browser rounds media times to microseconds. Seek slightly inside the
+// requested frame so its presentation timestamp never falls just after the seek.
+function clampFrame(frame){
+  const last=Math.max(0,Math.round((video.duration||0)*60)-1)
+  return Math.max(0,Math.min(last,frame))
+}
+function frameIndex(seconds=video.currentTime){
+  return clampFrame(Math.floor(seconds*60+.0001))
+}
+function frameTime(frame){
+  const index=clampFrame(frame)
+  return index===0?0:index/60+.0001
+}
 function counters(){
   if(by('#stats').hidden)return
   const q=video.getVideoPlaybackQuality?.()
-  by('#frames').textContent=video.videoWidth+' × '+video.videoHeight+'  ·  Frame '+Math.min(Math.floor(video.currentTime*60)+1,Math.round((video.duration||0)*60))+' of '+Math.round((video.duration||0)*60)
+  by('#frames').textContent=video.videoWidth+' × '+video.videoHeight+'  ·  Frame '+(video.duration?frameIndex()+1:0)+' of '+Math.round((video.duration||0)*60)
   by('#dropped').textContent=q?q.droppedVideoFrames+' dropped out of '+q.totalVideoFrames+' frames processed':'This browser does not report dropped frames.'
 }
 by('#quality').onclick=()=>{
@@ -242,7 +255,7 @@ by('#quality').onclick=()=>{
 }
 function step(dir){
   video.pause()
-  video.currentTime=Math.max(0,Math.min(video.duration-.001,(Math.round(video.currentTime*60)+dir)/60))
+  if(video.duration)video.currentTime=frameTime(frameIndex()+dir)
 }
 by('#stepBack').onclick=()=>step(-1)
 by('#stepForward').onclick=()=>step(1)
@@ -284,7 +297,7 @@ function loadFilm(t=0,resume=false){
   video.onloadedmetadata=()=>{
     seek.max=String(video.duration)
     video.playbackRate=rate
-    if(t>0)video.currentTime=Math.min(t,video.duration-.01)
+    if(t>0)video.currentTime=frameTime(frameIndex(t))
     progress()
     controls()
     if(resume)video.play().catch(()=>{})
@@ -307,7 +320,7 @@ by('#speed').onclick=()=>{
   video.playbackRate=rate
   by('#speed').textContent=rate+'×'
 }
-seek.oninput=()=>{video.pause();video.currentTime=Number(seek.value);progress()}
+seek.oninput=()=>{video.pause();if(video.duration)video.currentTime=frameTime(frameIndex(Number(seek.value)));progress()}
 by('#expand').onclick=()=>{
   const playing=!video.paused
   by('.mount').append(player)
