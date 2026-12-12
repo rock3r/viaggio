@@ -1,0 +1,6 @@
+<resources>
+    <bool name="app_functions_available">false</bool>
+    <string name="widget_heading">NH 208    /    TOKYO    •    DEMO</string>
+    <string name="widget_default">Gate B12  ·  Boards 10:25</string>
+    <string name="widget_arrival">Show arrival   →</string>
+</resources>

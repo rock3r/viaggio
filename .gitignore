@@ -1,0 +1,15 @@
+.gradle/
+.kotlin/
+.idea/
+**/build/
+local.properties
+.android-ux/
+.scratch/
+*.iml
+.DS_Store
+*.jks
+*.keystore
+*.apk
+*.log
+output/
+.playwright-cli/

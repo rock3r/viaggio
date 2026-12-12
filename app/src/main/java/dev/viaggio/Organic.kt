@@ -1,0 +1,865 @@
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class
+)
+
+package dev.viaggio
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import kotlin.math.*
+
+private enum class Garden(
+    val title: String, val paper: Color, val ink: Color, val button: Color, val onButton: Color,
+    val quiet: Color, val tint: Color, val pop: Color, val art: Int
+) {
+    Tide("Tidepool", Color(0xFFF0F5F5), Color(0xFF061C55), Color(0xFF0940CD), Color.White,
+        Color(0xFFDFE8ED), Color(0xFF96E4DE), Color(0xFFFFC557), R.drawable.o_tidepool),
+    Petal("Hanami", Color(0xFFFFF2EB), Color(0xFF4B0A32), Color(0xFF770A3D), Color(0xFFFFF8E9),
+        Color(0xFFF9E0D9), Color(0xFFFFAEC1), Color(0xFFFFBE2E), R.drawable.o_hanami),
+    Night("Firefly", Color(0xFF0F1124), Color(0xFFF2F4FF), Color(0xFFDDFF73), Color(0xFF0F1124),
+        Color(0xFF20253F), Color(0xFF364076), Color(0xFF82FDE7), R.drawable.o_firefly),
+    Crane("Grove", Color(0xFFF2F1DF), Color(0xFF003B30), Color(0xFF005343), Color(0xFFFFFFFF),
+        Color(0xFFE0E7D1), Color(0xFFB4D665), Color(0xFFFFAC7F), R.drawable.o_grove);
+
+    val display get() = when (this) {
+        Tide -> Faces.sans
+        Petal, Crane -> Faces.slab
+        Night -> Faces.human
+    }
+    val onPop get() = if (this == Night) onButton else ink
+    val card get() = if (this == Night) quiet else Color.White
+}
+
+fun OrganicName(i: Int) = Garden.entries[i].title
+
+@Composable
+fun OrganicTheme(i: Int, content: @Composable () -> Unit) {
+    val g = Garden.entries[i]
+    val night = g == Garden.Night
+    val scheme = (if (night) darkColorScheme() else lightColorScheme()).copy(
+        primary = g.button, onPrimary = g.onButton,
+        primaryContainer = g.tint, onPrimaryContainer = g.ink,
+        secondary = g.button, onSecondary = g.onButton,
+        secondaryContainer = g.tint, onSecondaryContainer = g.ink,
+        tertiary = g.button, onTertiary = g.onButton,
+        tertiaryContainer = g.pop, onTertiaryContainer = g.onPop,
+        background = g.paper, onBackground = g.ink, surface = g.paper, onSurface = g.ink,
+        surfaceVariant = g.quiet, onSurfaceVariant = g.ink.copy(alpha = .8f),
+        surfaceContainerLowest = g.paper, surfaceContainerLow = g.card,
+        surfaceContainer = g.quiet, surfaceContainerHigh = g.quiet, surfaceContainerHighest = g.quiet,
+        surfaceTint = g.button, outline = g.ink.copy(alpha = .56f), outlineVariant = g.ink.copy(alpha = .22f),
+        inverseSurface = g.ink, inverseOnSurface = g.paper, inversePrimary = g.tint
+    )
+    val base = Typography()
+    MaterialExpressiveTheme(
+        colorScheme = scheme,
+        motionScheme = MotionScheme.expressive(),
+        typography = Typography(
+            headlineLarge = base.headlineLarge.copy(fontFamily = g.display, fontWeight = FontWeight.Bold),
+            headlineMedium = base.headlineMedium.copy(fontFamily = g.display, fontWeight = FontWeight.Bold),
+            headlineSmall = base.headlineSmall.copy(fontFamily = g.display, fontWeight = FontWeight.Bold),
+            titleLarge = base.titleLarge.copy(fontFamily = g.display, fontWeight = FontWeight.Bold),
+            titleMedium = base.titleMedium.copy(fontFamily = Faces.sans, fontWeight = FontWeight.Bold),
+            bodyLarge = base.bodyLarge.copy(fontFamily = Faces.sans),
+            bodyMedium = base.bodyMedium.copy(fontFamily = Faces.sans),
+            labelLarge = base.labelLarge.copy(fontFamily = Faces.sans, fontWeight = FontWeight.Bold),
+            labelMedium = base.labelMedium.copy(fontFamily = Faces.sans, fontWeight = FontWeight.Bold)
+        ),
+        shapes = Shapes(
+            small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(20.dp),
+            large = RoundedCornerShape(28.dp), extraLarge = RoundedCornerShape(36.dp)
+        ),
+        content = content
+    )
+}
+
+private val LocalMeasure = staticCompositionLocalOf { 412f }
+private val small: Boolean @Composable get() = LocalMeasure.current < 332f
+
+@Composable
+fun OrganicScreen(i: Int, j: Journey) {
+    val garden = Garden.entries[i]
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(garden.paper),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        val width = maxWidth.coerceAtMost(560.dp)
+        CompositionLocalProvider(
+            LocalContentColor provides garden.ink,
+            LocalMeasure provides width.value / LocalDensity.current.fontScale
+        ) {
+            key(i, j.page) {
+                Column(
+                    Modifier.width(width).verticalScroll(rememberScrollState()).padding(bottom = 22.dp)
+                ) {
+                    if (j.page == Page.Today || (j.page == Page.Plan && !LocalEmbeddedPlan.current)) {
+                        garden.Masthead()
+                    }
+                    when (j.page) {
+                        Page.Today -> when (garden) {
+                            Garden.Tide -> Tidepool(j)
+                            Garden.Petal -> Hanami(j)
+                            Garden.Night -> Firefly(j)
+                            Garden.Crane -> Grove(j)
+                        }
+                        Page.Plan -> garden.Plan(j)
+                        Page.Flight -> garden.Flight(j)
+                        else -> Unit
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Label(
+    value: String, size: Number, modifier: Modifier = Modifier,
+    color: Color = LocalContentColor.current, font: FontFamily = Faces.sans,
+    bold: Boolean = true, align: TextAlign? = null, tracking: Float = 0f
+) {
+    val s = size.toFloat()
+    Text(
+        value, modifier, color = color, fontSize = s.sp, fontFamily = font,
+        letterSpacing = tracking.sp, lineHeight = (s * if (s >= 30) 1.12f else 1.32f).sp,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = align
+    )
+}
+
+@Composable
+private fun Garden.Masthead() {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp).heightIn(min = if (small) 48.dp else 60.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // A four-petal compass. The tipped petal points northeast.
+        Canvas(Modifier.size(29.dp)) {
+            val r = size.width
+            repeat(4) { n ->
+                rotate(n * 90f) {
+                    drawCircle(if (n == 0) pop else button, r * .225f, Offset(r * .721f, r * .279f))
+                }
+            }
+            drawCircle(paper, r * .157f)
+        }
+        Spacer(Modifier.width(6.dp))
+        Label("Viaggio", 22, font = Faces.human, tracking = -.7f)
+        Spacer(Modifier.weight(1f))
+        if (!small) Label("Tue, 18 May", 13)
+        Spacer(Modifier.width(6.dp))
+        StyleButton()
+    }
+}
+
+// Two liquid lobes around one hit target. The bridge fills when pressed, with no change to layout.
+private fun DrawScope.droplet(pressure: Float): Path {
+    val r = minOf(size.height / 2f, size.width / 5f, 29.dp.toPx())
+    val d = size.width - 2 * r
+    val p = pressure.coerceIn(0f, 1f)
+    val notch = r * (.62f - .57f * p)
+    val h = size.height
+    val w = size.width
+    return Path().apply {
+        moveTo(r, 0f)
+        lineTo(d - r, 0f)
+        cubicTo(d - .34f*r, 0f, d - .32f*r, notch, d, notch)
+        cubicTo(d + .32f*r, notch, d + .34f*r, 0f, d + r, 0f)
+        cubicTo(d + 1.552f*r, 0f, w, .448f*r, w, r)
+        lineTo(w, h - r)
+        cubicTo(w, h - .448f*r, d + 1.552f*r, h, d + r, h)
+        cubicTo(d + .34f*r, h, d + .32f*r, h - notch, d, h - notch)
+        cubicTo(d - .32f*r, h - notch, d - .34f*r, h, d - r, h)
+        lineTo(r, h)
+        cubicTo(.448f*r, h, 0f, h - .448f*r, 0f, h - r)
+        lineTo(0f, r)
+        cubicTo(0f, .448f*r, .448f*r, 0f, r, 0f)
+        close()
+    }
+}
+
+@Composable
+private fun Garden.Melt(
+    label: String, action: () -> Unit, modifier: Modifier = Modifier, fill: Color = button,
+    text: Color = onButton, icon: ImageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+    selected: Boolean? = null
+) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val focused by source.collectIsFocusedAsState()
+    val squish = animateFloatAsState(
+        if (pressed) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(), label = "Join action and arrow"
+    )
+    val animatedFill = animateColorAsState(
+        fill, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(), label = "Tracking status"
+    )
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 58.dp)
+            .drawWithContent {
+                val contour = droplet(squish.value)
+                drawPath(contour, animatedFill.value)
+                clipPath(contour) {
+                    this@drawWithContent.drawContent()
+                    if (focused) drawPath(contour, text, style = Stroke(width = 5.dp.toPx()))
+                }
+            }
+            .pointerHoverIcon(PointerIcon.Hand)
+            .semantics { if (selected != null) stateDescription = if (selected) "Tracking on" else "Tracking off" }
+            .clickable(interactionSource = source, indication = ripple(color = text), role = Role.Button, onClick = action),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Label(label, 17, Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 13.dp),
+            text, align = TextAlign.Center)
+        Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(25.dp).graphicsLayer {
+                translationX = -4.dp.toPx() * squish.value
+                rotationZ = squish.value * -22f
+            }, tint = text)
+        }
+    }
+}
+
+@Composable
+private fun Garden.GateNotice(j: Journey) {
+    if (j.changed) {
+        Row(
+            Modifier.fillMaxWidth().background(pop, RoundedCornerShape(16.dp))
+                .semantics { liveRegion = LiveRegionMode.Polite }.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Rounded.Campaign, null, tint = onPop)
+            Spacer(Modifier.width(8.dp))
+            Label("Gate changed from B12 to ${j.gate}", 15, color = onPop)
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun Garden.Art(modifier: Modifier) {
+    Image(painterResource(art), null, modifier, contentScale = ContentScale.FillBounds)
+}
+
+@Composable
+private fun Garden.Route(inkColor: Color, detailed: Boolean = false) {
+    val labelSize = (LocalMeasure.current * .109f).coerceIn(23f, 48f)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Label("MXP", labelSize, color = inkColor, font = display, tracking = -1.3f)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Flight, null, Modifier.size(24.dp).graphicsLayer { rotationZ = 90f }, tint = inkColor)
+            Canvas(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(18.dp)) {
+                val interval = 7.dp.toPx()
+                var x = 0f
+                while (x < size.width) {
+                    if (abs(x - center.x) > 15.dp.toPx()) {
+                        drawCircle(inkColor.copy(alpha = .62f), 1.5.dp.toPx(), Offset(x, center.y))
+                    }
+                    x += interval
+                }
+            }
+        }
+        Label("HND", labelSize, color = inkColor, font = display, tracking = -1.3f)
+    }
+    if (detailed) {
+        Row(Modifier.fillMaxWidth()) {
+            Label("Milan Malpensa", 14, Modifier.weight(1f), inkColor, bold = false)
+            Label("Tokyo Haneda", 14, Modifier.weight(1f), inkColor, bold = false, align = TextAlign.End)
+        }
+    }
+}
+
+@Composable
+private fun Garden.FlightStatus(j: Journey, foreground: Color, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.FlightTakeoff, null, Modifier.size(21.dp), tint = foreground)
+        Spacer(Modifier.width(8.dp))
+        Label("NH 208", 15, color = foreground)
+        Spacer(Modifier.weight(1f))
+        Row(Modifier.background(tint, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (j.tracking) {
+                Icon(Icons.Rounded.NotificationsActive, "Tracking",
+                    Modifier.padding(end = 4.dp).size(16.dp), tint = ink)
+            }
+            Label("On time", 13, color = ink)
+        }
+    }
+}
+
+@Composable
+private fun Garden.PlanLink(j: Journey) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(quiet)
+            .clickable(role = Role.Button, onClick = j::plan)
+            .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(46.dp).background(tint, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.CalendarMonth, null, tint = ink)
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Label("Trip itinerary", 17)
+            Label("${j.stops.size} bookings  ·  9 days", 13, bold = false)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+    }
+}
+
+@Composable
+private fun Tidepool(j: Journey) = with(Garden.Tide) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(40.dp, 40.dp, 8.dp, 8.dp))
+                .background(Color(0xFFD0F1F1))
+        ) {
+            if (small) {
+                Image(painterResource(art), null,
+                    Modifier.align(Alignment.CenterEnd).fillMaxWidth(.53f).height(125.dp)
+                        .clip(RoundedCornerShape(topStart = 60.dp, bottomStart = 60.dp)),
+                    contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd)
+            } else {
+                Art(Modifier.fillMaxWidth().aspectRatio(380f / 256))
+            }
+            Column(Modifier.fillMaxWidth(.47f).padding(start = 18.dp, top = 18.dp)) {
+                Label("Tokyo", LocalMeasure.current * .126f, color = ink, font = display,
+                    tracking = -2f, modifier = Modifier.semantics { heading() })
+                Label("18–26 May", min(16f, LocalMeasure.current * .049f),
+                    Modifier.padding(start = 3.dp))
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Column(
+            Modifier.fillMaxWidth().background(button, RoundedCornerShape(8.dp, 8.dp, 36.dp, 36.dp))
+                .padding(horizontal = 20.dp, vertical = if (small) 12.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(if (small) 7.dp else 10.dp)
+        ) {
+            FlightStatus(j, onButton)
+            RouteSwitch()
+            GateNotice(j)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                val valueSize = if (small) 19 else 23
+                listOf("Boarding" to "10:25", "Gate" to j.gate, "Seat" to "14A").forEach { (name, value) ->
+                    Column {
+                        Label(name, 13, color = onButton, bold = false)
+                        Label(value, valueSize, color = if (name == "Gate") pop else onButton)
+                    }
+                }
+            }
+            Spacer(Modifier.height(1.dp))
+            Melt("Flight details", j::flight, fill = Color.White, text = button)
+        }
+        Spacer(Modifier.height(12.dp))
+        PlanLink(j)
+    }
+}
+
+// Switch the same strip between place codes and local times. Leave the boarding time in view.
+@Composable
+private fun Garden.RouteSwitch() {
+    var times by rememberSaveable { mutableStateOf(false) }
+    val size = min(45f, LocalMeasure.current * .109f)
+    val spec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(16.dp))
+            .clickable(
+                role = Role.Button,
+                onClickLabel = if (times) "Show airports" else "Show local departure and arrival times"
+            ) { times = !times },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Crossfade(times, Modifier.weight(1f), spec, label = "Origin") { show ->
+            Label(if (show) "11:10" else "MXP", if (show) size * .82f else size,
+                color = onButton, tracking = -1.3f)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Rounded.SwapHoriz, null, tint = tint)
+            Label(if (times) "Airports" else "Times", 12, color = tint)
+        }
+        Crossfade(times, Modifier.weight(1f), spec, label = "Destination") { show ->
+            Label(if (show) "07:30⁺¹" else "HND", if (show) size * .7f else size,
+                Modifier.fillMaxWidth(), color = onButton, tracking = -1.3f, align = TextAlign.End)
+        }
+    }
+}
+
+@Composable
+private fun Hanami(j: Journey) = with(Garden.Petal) {
+    var showGate by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1.05f).padding(start = 5.dp)) {
+                Label("Tokyo", LocalMeasure.current * .147f, font = display, tracking = -2.2f,
+                    modifier = Modifier.semantics { heading() })
+                Label("18–26 May 2027", if (small) 13 else 16, Modifier.padding(start = 3.dp, top = 4.dp))
+            }
+            Art(Modifier.weight(1f).aspectRatio(1f))
+        }
+        Spacer(Modifier.height(10.dp))
+        GateNotice(j)
+        Column(
+            Modifier.fillMaxWidth().background(button, RoundedCornerShape(32.dp, 32.dp, 8.dp, 8.dp))
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+        ) {
+            FlightStatus(j, onButton)
+            Spacer(Modifier.height(6.dp))
+            Route(onButton)
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("Boarding" to "10:25", "Gate" to j.gate).forEachIndexed { n, (name, value) ->
+                val shape = if (n == 0) RoundedCornerShape(8.dp, 8.dp, 8.dp, 48.dp)
+                    else RoundedCornerShape(8.dp, 8.dp, 48.dp, 8.dp)
+                Column(
+                    Modifier.weight(if (n == 0) 1.22f else 1f)
+                        .clip(shape).background(if (n == 0) tint else pop)
+                        .then(if (n == 1) Modifier.clickable(
+                            role = Role.Button, onClickLabel = "Enlarge gate"
+                        ) { showGate = true } else Modifier)
+                        .padding(vertical = if (small) 12.dp else 17.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Label(name, 15)
+                        if (n == 1) Icon(Icons.Rounded.OpenInFull, null,
+                            Modifier.padding(start = 5.dp).size(16.dp))
+                    }
+                    Label(value, (LocalMeasure.current * .1f).coerceAtMost(46f),
+                        font = Faces.human, tracking = -1.2f)
+                }
+            }
+        }
+        Spacer(Modifier.height(13.dp))
+        Melt("Flight details", j::flight)
+        Spacer(Modifier.height(16.dp))
+        PlanLink(j)
+    }
+    if (showGate) {
+        val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
+        val scope = rememberCoroutineScope()
+        ModalBottomSheet(onDismissRequest = { showGate = false }, sheetState = sheet) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Art(Modifier.size(112.dp))
+                Label("Terminal 1  ·  Gate", 20)
+                Label(j.gate, min(135f, LocalMeasure.current * .33f), font = Faces.human)
+                Label("NH 208  ·  Tokyo", 20)
+                Label("Boards at 10:25  ·  Seat 14A", 16, bold = false)
+                Spacer(Modifier.height(24.dp))
+                Melt("Close", {
+                    scope.launch {
+                        sheet.hide()
+                        if (!sheet.isVisible) showGate = false
+                    }
+                }, icon = Icons.Rounded.Close)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Garden.NightDial() {
+    var localTime by rememberSaveable { mutableStateOf(false) }
+    // At 09:43, 18 out of the last 60 minutes to boarding have elapsed.
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(380f / 252)
+        .clickable(
+            role = Role.Button,
+            onClickLabel = if (localTime) "Show time left" else "Show boarding time"
+        ) { localTime = !localTime }) {
+        Art(Modifier.matchParentSize())
+        Canvas(Modifier.matchParentSize()) {
+            val unit = size.width / 380f
+            val radius = 119.5f * unit
+            drawArc(button, -90f, 108f, false, center - Offset(radius, radius),
+                androidx.compose.ui.geometry.Size(radius * 2, radius * 2),
+                style = Stroke(width = 5f * unit, cap = StrokeCap.Round))
+            val theta = Math.toRadians(18.0)
+            drawCircle(button, 9f * unit, center + Offset(
+                cos(theta).toFloat() * radius, sin(theta).toFloat() * radius))
+        }
+        // Keep both faces inside the empty sky, independent of the pane's outer gutters.
+        val unit = maxWidth.value / (380f * LocalDensity.current.fontScale)
+        Box(
+            Modifier.fillMaxWidth().fillMaxHeight(.72f),
+            contentAlignment = Alignment.Center
+        ) {
+            Crossfade(localTime, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                label = "Boarding clock") { clock ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Label(if (clock) "10:25" else "42", (if (clock) 41f else 55f) * unit,
+                        color = button, font = display, tracking = -1.6f)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Label(if (clock) "Milan time" else "min to board", max(10f, 14f * unit))
+                        Icon(Icons.Rounded.SwapHoriz, null, Modifier.padding(start = 3.dp).size(15.dp), tint = pop)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Firefly(j: Journey) = with(Garden.Night) {
+    val gap = if (small) 6.dp else 12.dp
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Label("Tokyo", if (small) 35 else 46,
+                Modifier.weight(1f).semantics { heading() }, font = display, tracking = -1.4f)
+            Label("18–26 May", 14, color = pop)
+        }
+        NightDial()
+        Column(
+            Modifier.background(quiet, RoundedCornerShape(32.dp))
+                .padding(horizontal = 18.dp, vertical = if (small) 10.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(if (small) 6.dp else 11.dp)
+        ) {
+            FlightStatus(j, ink)
+            GateNotice(j)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Label("MXP → HND", if (small) 18 else 24, font = display)
+                    Label("Boards 10:25", 15, bold = false)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Label("Gate", 13, color = pop)
+                    Label(j.gate, 26, color = pop, font = display)
+                }
+            }
+            Melt("Flight details", j::flight)
+        }
+        PlanLink(j)
+    }
+}
+
+@Composable
+private fun Grove(j: Journey) = with(Garden.Crane) {
+    var japanese by rememberSaveable { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Label("Tokyo", (LocalMeasure.current * .157f).coerceAtMost(78f),
+            Modifier.weight(1f).semantics { heading() }, font = display, tracking = -2.1f)
+        Column(horizontalAlignment = Alignment.End) {
+            Label("18–26 May", if (small) 13 else 16)
+            Label("9 days", 14, bold = false)
+        }
+    }
+    Art(Modifier.fillMaxWidth().aspectRatio(380f / 194))
+    Column(
+        Modifier.fillMaxWidth().background(button, RoundedCornerShape(0.dp, 0.dp, 40.dp, 40.dp))
+            .padding(start = 22.dp, end = 22.dp, bottom = 22.dp, top = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        FlightStatus(j, onButton)
+        GateNotice(j)
+        Label("Gate ${j.gate}", (LocalMeasure.current * .128f).coerceAtMost(65f),
+            color = onButton, font = display, tracking = -1.6f)
+        Label("MXP Terminal 1  ·  Boards 10:25", if (small) 14 else 17,
+            color = onButton, bold = false)
+        Melt("Flight details", j::flight, fill = tint, text = ink, icon = Icons.Rounded.FlightTakeoff)
+    }
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button,
+            onClickLabel = if (japanese) "Show in English" else "Show in Japanese"
+        ) { japanese = !japanese }.heightIn(min = 60.dp).padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.Translate, null)
+        Spacer(Modifier.width(10.dp))
+        Label(if (japanese) "到着  ·  東京（羽田）" else "Arrival  ·  Tokyo Haneda", 15,
+            Modifier.weight(1f))
+        Label(if (japanese) "EN" else "日本語", 13, color = button)
+    }
+    Spacer(Modifier.height(12.dp))
+    Box(Modifier.padding(horizontal = 16.dp)) { PlanLink(j) }
+}
+
+@Composable
+private fun Garden.Plan(j: Journey) {
+    val embedded = LocalEmbeddedPlan.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Label(if (embedded) "Itinerary" else "Tokyo", if (small || embedded) 36 else 46,
+                    Modifier.semantics { heading() }, font = display, tracking = -1.5f)
+                Label("18–26 May 2027", 14)
+            }
+            if (!embedded && this@Plan == Garden.Petal) Art(Modifier.size(if (small) 76.dp else 104.dp))
+            if (!embedded && this@Plan == Garden.Night) Art(Modifier.width(108.dp).aspectRatio(380f/252))
+        }
+        if (!embedded && (this@Plan == Garden.Tide || this@Plan == Garden.Crane)) {
+            Spacer(Modifier.height(12.dp))
+            Image(
+                painterResource(art), null,
+                Modifier.fillMaxWidth().height(100.dp).clip(RoundedCornerShape(28.dp)),
+                contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0f, .43f)
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Melt("Add booking", j::add, icon = Icons.Rounded.Add) }
+            Spacer(Modifier.width(8.dp))
+            FilledTonalIconButton(onClick = j::share, modifier = Modifier.size(58.dp)) {
+                Icon(Icons.Rounded.Share, "Share trip")
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        val days = j.stops.groupBy { it.date }
+        days.forEach { (date, stops) ->
+            Row(
+                Modifier.fillMaxWidth().padding(start = 5.dp, top = 18.dp, bottom = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val caption = if (date == "18 May") "Today  ·  $date" else date
+                Label(caption, 19, Modifier.semantics { heading() }, font = display)
+                if (this@Plan == Garden.Night || this@Plan == Garden.Crane) {
+                    HorizontalDivider(Modifier.weight(1f).padding(start = 12.dp), color = tint)
+                }
+            }
+            stops.forEachIndexed { index, stop ->
+                StopRow(stop, j, index, stops.size)
+                Spacer(Modifier.height(if (this@Plan == Garden.Tide) 3.dp else 6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Garden.StopRow(stop: Stop, j: Journey, index: Int, count: Int) {
+    val isNow = stop == outbound
+    val indicator = when (stop.kind) {
+        "Flight" -> Icons.Rounded.FlightTakeoff
+        "Train" -> Icons.Rounded.Train
+        "Hotel" -> Icons.Rounded.Hotel
+        else -> Icons.Rounded.LocalParking
+    }
+    val shape = when (this) {
+        Garden.Tide -> {
+            val top = if (index == 0) 28.dp else 6.dp
+            val bottom = if (index == count - 1) 28.dp else 6.dp
+            RoundedCornerShape(top, top, bottom, bottom)
+        }
+        Garden.Petal -> RoundedCornerShape(32.dp, 12.dp, 32.dp, 12.dp)
+        Garden.Night -> RoundedCornerShape(24.dp)
+        Garden.Crane -> RoundedCornerShape(10.dp, 34.dp, 10.dp, 34.dp)
+    }
+    val foreground = if (isNow) onButton else ink
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (this@StopRow == Garden.Night && !small) {
+            Canvas(Modifier.size(width = 30.dp, height = 88.dp)) {
+                if (index != 0) drawLine(tint, Offset(center.x, -6.dp.toPx()), center, 2.dp.toPx())
+                if (index < count - 1) drawLine(tint, center, Offset(center.x, size.height + 6.dp.toPx()), 2.dp.toPx())
+                drawCircle(if (isNow) button else pop, if (isNow) 8.dp.toPx() else 5.dp.toPx())
+            }
+        }
+        Row(
+            Modifier.weight(1f).clip(shape).background(if (isNow) button else card)
+                .clickable(role = Role.Button, onClickLabel = "Open booking") { j.open(stop) }
+                .padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val iconFill = when {
+                this@StopRow == Garden.Petal && index % 2 == 0 -> pop
+                this@StopRow == Garden.Crane && isNow -> pop
+                else -> tint
+            }
+            val iconShape = if (this@StopRow == Garden.Crane)
+                RoundedCornerShape(50, 5, 50, 5) else CircleShape
+            Box(Modifier.size(42.dp).background(iconFill, iconShape), contentAlignment = Alignment.Center) {
+                Icon(indicator, stop.kind, tint = ink)
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
+                Label(stop.title, 16, color = foreground)
+                if (isNow) {
+                    Label("Boards 10:25  ·  Gate ${j.gate}", 13, color = foreground)
+                    Label("NH 208  ·  Departs ${stop.time}", 13, color = foreground, bold = false)
+                    if (j.changed) Label("Gate changed", 13, color = foreground)
+                } else {
+                    Label("${stop.time}  ·  ${stop.kind}", 13, color = foreground, bold = false)
+                }
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = foreground)
+        }
+    }
+}
+
+@Composable
+private fun Garden.Schedule(j: Journey) {
+    val backgroundColor = if (this == Garden.Night) quiet else button
+    val foregroundColor = if (this == Garden.Night) ink else onButton
+    Column(
+        Modifier.fillMaxWidth().background(backgroundColor, RoundedCornerShape(32.dp))
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (!small) FlightStatus(j, foregroundColor)
+        Route(foregroundColor, detailed = true)
+        Row(Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Label("11:10", 25, color = foregroundColor)
+                Label("Tue, 18 May", 14, color = foregroundColor, bold = false)
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                Label("07:30", 25, color = foregroundColor)
+                Label("Wed, 19 May", 14, color = foregroundColor, bold = false)
+            }
+        }
+        HorizontalDivider(color = foregroundColor.copy(alpha = .35f))
+        Label("13 h 20 min  ·  Local times", 14, color = foregroundColor)
+    }
+}
+
+@Composable
+private fun Garden.GatePanel(j: Journey) {
+    val compact = small
+    val gate = if (j.changed) "New gate" else "Gate"
+    if (compact) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(quiet),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painterResource(art), null,
+                Modifier.fillMaxWidth(.34f).height(110.dp).clip(RoundedCornerShape(24.dp)),
+                contentScale = ContentScale.Crop,
+                alignment = if (this@GatePanel == Garden.Tide) Alignment.CenterEnd else Alignment.Center
+            )
+            Column(Modifier.weight(1f).padding(10.dp)) {
+                Label("Gate ${j.gate}", 23, font = display)
+                Label("Boarding 10:25", 14)
+                Label("T1  ·  Seat 14A", 14, bold = false)
+            }
+        }
+        return
+    }
+    when (this) {
+        Garden.Crane -> {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))) {
+                Image(painterResource(art), null, Modifier.fillMaxWidth().height(126.dp),
+                    contentScale = ContentScale.Crop)
+                Label("Gate ${j.gate}", 32, Modifier.fillMaxWidth().background(tint).padding(9.dp),
+                    font = display, align = TextAlign.Center)
+            }
+        }
+        Garden.Tide, Garden.Petal, Garden.Night -> {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+                    .background(if (this == Garden.Tide) card else paper),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val petal = this@GatePanel == Garden.Petal
+                Image(painterResource(art), null,
+                    Modifier.weight(if (petal) 1f else 1.28f).height(if (petal) 172.dp else 150.dp)
+                        .clip(RoundedCornerShape(26.dp)),
+                    contentScale = if (petal) ContentScale.Fit else ContentScale.Crop,
+                    alignment = if (this@GatePanel == Garden.Tide) Alignment.CenterEnd else Alignment.Center)
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Label(gate, 16)
+                    Label(j.gate, min(70f, LocalMeasure.current * .147f),
+                        color = if (this@GatePanel == Garden.Night) pop else button,
+                        font = display, tracking = -2f)
+                }
+            }
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().background(card, RoundedCornerShape(24.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceAround
+    ) {
+        listOf("Terminal" to "1", "Boarding" to "10:25", "Seat" to "14A").forEach { (field, value) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Label(field, if (small) 12 else 14, bold = false)
+                Label(value, 20)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Garden.Flight(j: Journey) {
+    val compact = small
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Put the next action before the schedule on narrow or large-font screens.
+        if (compact) FlightStatus(j, ink) else Schedule(j)
+        GateNotice(j)
+        GatePanel(j)
+        Melt(
+            if (j.tracking) "Stop tracking" else "Track flight", j::toggleTracking,
+            fill = if (j.tracking) tint else button,
+            text = if (j.tracking) ink else onButton,
+            icon = if (j.tracking) Icons.Rounded.Check else Icons.Rounded.Notifications,
+            selected = j.tracking
+        )
+        if (compact) Schedule(j)
+        Crossfade(j.changed, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "Gate update receipt") { changed ->
+            if (!changed) {
+                TextButton(j::changeGate, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Label("Simulate gate change", 15)
+                }
+            } else {
+                Label("Updated gate ${j.gate}  ·  Boards at 10:25", 15,
+                    Modifier.fillMaxWidth().padding(vertical = 14.dp), align = TextAlign.Center)
+            }
+        }
+    }
+}

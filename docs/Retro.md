@@ -1,0 +1,34 @@
+# The retro studies
+
+Four ways to read the same departure. Each uses a dark Android surface, a limited set of solid printing inks, Outfit for human-readable labels and an itinerary grouped by local date. The screen prints, route markings and globe are original Compose drawings. Text stays live and selectable controls keep their Android semantics.
+
+## Afterglow
+
+A trip as a destination poster. A four-colour contrail leads the eye from Tokyo Tower to a jet above Fuji. The last train crosses the skyline where the illustration meets the flight information. The poster has no frame. Its shadows use the screen background itself.
+
+The itinerary action sits with the dates. A single orange action leads to the flight. Boarding time, gate and seat form one reading line. Narrow panes keep time and gate together and move the seat to the flight detail.
+
+## Interchange
+
+A trip as a transit diagram. The four stripes at the top bend around the corner into a vertical route. A yellow interchange marks the next decision. Time and gate get equal space so a traveller can answer both questions without opening the flight.
+
+The line continues through Milan and Tokyo, then bends back out. In the itinerary, condensed amber date headings separate days from the individual stops. Each station follows the height of its own text, including wrapped booking notes. The departure airport sits with the terminal on wider panes.
+
+## Airpost
+
+A trip as an illustrated airline ticket. A perforated edge divides the flight information and the picture of Tokyo Bay. Navy on warm paper separates the ticket from the rest of the app. A vermilion strip opens the flight.
+
+The set of tickets becomes a filing system in the itinerary. Each local date gets its own strip. Reservations on the same day share a sheet, divided by tear lines.
+
+## Orbital
+
+A trip as two places sharing one moment. An orthographic globe connects Milan and Tokyo across central Asia. The route and coastlines are illustrative. Select either clock to illuminate its location. The fixture freezes both clocks at the same instant, 09:43 in Milan and 16:43 in Tokyo. The flight schedule always remains in airport-local time.
+
+A mint outline and a persistent locator identify the selected city. The same ink picks out the time column in the itinerary.
+
+## Motion and accessibility
+
+- The Material 3 token fallback is rung 1. Repeated clock selection and tracking changes use the fast effects spec. The selected clock's two rings and the four bands under the tracking action change on the drawing pass.
+- The high-contrast gate notice expands and fades in. Its collapse and fade use the fast tier. The size change uses the standard spatial spec to avoid bounce. A single live region in the active pane names both gates. A companion pane updates immediately and silently.
+- With animations off, the notice, selected clock, tracking label and new gate remain readable. The posters stay still. No timed or looping decorations compete with flight updates.
+- Compact layouts put boarding and gate before any illustration, globe or airport pair. The illustrations carry no required information. The second pane omits a duplicate Viaggio header. Frame pacing on physical hardware and TalkBack reading order need separate checks.
