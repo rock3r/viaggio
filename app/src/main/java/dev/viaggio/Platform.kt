@@ -29,7 +29,7 @@ fun Stop.publicFields() = JSONObject().put("kind", kind).put("title", title).put
 fun parseStops(array: JSONArray): List<Stop> = (0 until array.length()).map { i ->
     val obj = array.getJSONObject(i)
     Stop(obj.getString("kind"), obj.getString("title"), obj.getString("date"),
-        obj.getString("time"), obj.optString("note")).also { require(it.valid) }
+        obj.getString("time"), obj.optString("note"), obj.optString("zoneId")).also { require(it.valid) }
 }
 
 fun Context.additions() = runCatching {
@@ -130,6 +130,20 @@ class TripWidget : AppWidgetProvider() {
 @RequiresApi(36)
 @AppFunctionServiceEntryPoint(serviceName = "ViaggioFunctions", appFunctionXmlFileName = "viaggio_functions")
 abstract class TripFunctions : AppFunctionService() {
+    /**
+     * Offers a single reservation for the user to review in Viaggio. It does not book travel
+     * or add to the itinerary until the owner reviews it. Requires an enabled personal trip.
+     * @param confirmationText Plain confirmation text for one flight, train, hotel or parking booking.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun proposeBooking(confirmationText: String): String =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { offerBooking(confirmationText) }
+
+    /** Returns the next booking category and local start time for the trip enabled by its owner. */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun nextTripEvent(): String =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { nextPersonalBooking() }
+
     /** Lists the Tokyo trip including added bookings, without private notes. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     fun tokyoItinerary(): String = itinerary((baseTrip + additions()).sortedWith(stopOrder),

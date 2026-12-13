@@ -12,6 +12,10 @@ Organise travel from confirmation to arrival. Track flights, plan and share a tr
 ## Positioning
 A personal alternative to TripIt with programmatic API access, MCP access for AI assistants, Android AppFunctions, interactive widgets and live flight updates.
 
+## Current milestone
+
+Interchange is the selected product direction. The initial beta targets personal travel in February 2027. The [readiness checklist](docs/roadmap.md) covers data recovery, trustworthy updates, ingestion, companion access and the offline rehearsal. The studio remains available for comparison.
+
 ## Operating Context
 In a queue at the airport with one hand free, at home with a large screen, or on a train with unreliable connectivity (inferred). Calendar days and local time zones can change between stops.
 

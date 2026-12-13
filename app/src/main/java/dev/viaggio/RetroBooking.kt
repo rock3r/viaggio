@@ -47,7 +47,16 @@ fun RetroBooking(i: Int, stop: Stop, onPlan: () -> Unit) {
                     .padding(bottom = 24.dp)
             ) {
                 when (i) {
-                    LINES -> {
+                    LINES -> if (LocalPaired.current) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+                            Text(stop.title,style=MaterialTheme.typography.headlineLarge)
+                            Stamp("SHINJUKU  /  TOKYO  /  2027", Modifier.padding(vertical = 8.dp), amber)
+                            StayDates(i,stop,accent)
+                            RoomAndBreakfast(accent)
+                            SouthExit(accent)
+                            ReservationCode(stop,accent)
+                        }
+                    } else {
                         Row(
                             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 10.dp),
                             verticalAlignment = Alignment.CenterVertically

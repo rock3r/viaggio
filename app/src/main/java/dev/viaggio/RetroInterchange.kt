@@ -239,7 +239,7 @@ private fun AirportStations(j: Journey, details: Boolean) {
 
 /** In the arrivals hall, turn the connection into a question a local can read. */
 @Composable
-private fun TransferSign(train: Stop, onClose: () -> Unit, onTrain: () -> Unit) {
+internal fun TransferSign(train: Stop, onClose: () -> Unit, onTrain: () -> Unit) {
     var japanese by rememberSaveable { mutableStateOf(false) }
     RetroSheet("Haneda transfer", onClose) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {

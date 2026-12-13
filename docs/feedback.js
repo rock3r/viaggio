@@ -35,7 +35,7 @@ function follow(target){
   }
   if(kind==='s'){
     design=Number(a)
-    render(Number(b)>=17?'prints':'design')
+    render(Number(b)>=17&&Number(b)<=21?'prints':'design')
     openShot(design,Number(b))
   }else if(kind==='d'){
     design=Number(a)

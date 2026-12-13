@@ -6,6 +6,8 @@ import androidx.core.content.edit
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -53,7 +55,16 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
     }
 
     private var extras by mutableStateOf(app.additions())
-    val stops by derivedStateOf { (current?.bookings ?: (baseTrip + extras)).sortedWith(stopOrder) }
+    val stops by derivedStateOf {
+        val plan = current
+        if (plan == null) (baseTrip + extras).sortedWith(stopOrder)
+        else {
+            val place = app.destinationZone(plan.id)
+            plan.bookings.sortedWith(compareBy<Stop>({
+                it.day().atTime(java.time.LocalTime.parse(it.time)).atZone(it.eventZone(place)).toInstant()
+            }, { it.title }))
+        }
+    }
     var selected by mutableStateOf(stops.getOrNull(state["selected"] ?: -1))
     var style by mutableIntStateOf(prefs.getInt("style", 9).takeIf { it in lineup || it in alternates } ?: lineup.first())
         private set
@@ -65,12 +76,45 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
         private set
     var incoming by mutableStateOf(state.get<String>("draft").orEmpty())
         private set
+    var importHint by mutableStateOf(state.get<String>("hint").orEmpty())
+        private set
+    var loading by mutableStateOf(false)
+        private set
+    private var reading: kotlinx.coroutines.Job? = null
+    var suggestionId by mutableStateOf(state.get<String>("suggestion"))
+        private set
     var pages by mutableStateOf(state.get<ArrayList<String>>("pages")?.map(Page::valueOf) ?: listOf(Page.Today))
         private set
 
     var editing by mutableStateOf(if (state.get<Boolean>("edit") == true) selected else null)
         private set
+    // Another activity can accept a share while this one is in the background.
+    // Keep its changes when this activity subsequently saves a booking.
+    private val libraryChanges = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "library") {
+            val updated = app.library()
+            if (updated != library) {
+                val removed = !demo && updated.none { it.id == tripId }
+                library = updated
+                if (removed) {
+                    activate(prefs.getString("active", "")?.takeIf { id -> updated.any { it.id == id } }.orEmpty())
+                    go(Page.Trips)
+                } else if (selected != null && selected !in stops && !demo) {
+                    selected = null
+                    go(Page.Plan)
+                }
+            }
+        }
+    }
+
+    init { prefs.registerOnSharedPreferenceChangeListener(libraryChanges) }
+    override fun onCleared() {
+        prefs.unregisterOnSharedPreferenceChangeListener(libraryChanges)
+        super.onCleared()
+    }
+
     fun edit(item: Stop) {
+        selected = item
         editing = item
         state["edit"] = true
         go(Page.Add)
@@ -78,6 +122,7 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
     private fun saveLibrary(items: List<TravelPlan>) {
         library = items
         prefs.edit { putString("library", JSONArray(items.map { it.json() }).toString()) }
+        PersonalWidget.refresh(app)
     }
     fun activate(id: String) {
         require(id.isEmpty() || library.any { it.id == id })
@@ -90,6 +135,28 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
         clearEdit()
         go(Page.Today)
     }
+    fun review(confirmation: Confirmation, pending: String? = null) {
+        go(Page.Plan)
+        incoming = confirmation.text
+        importHint = confirmation.notice
+        suggestionId = pending
+        go(Page.Add)
+    }
+
+    fun acceptDraft() {
+        suggestionId?.let { app.discardSuggestion(it) }
+        suggestionId = null
+    }
+
+    private fun leaveForm() {
+        reading?.cancel()
+        loading = false
+        incoming = ""
+        suggestionId = null
+        importHint = ""
+        clearEdit()
+    }
+
     fun createTrip(name: String) {
         require(name.isNotBlank() && name.length <= 60)
         val trip = TravelPlan(UUID.randomUUID().toString(), name.trim(), emptyList())
@@ -100,9 +167,11 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
         require(id.isNotBlank())
         if (tripId == id) activate("")
         prefs.edit { remove("room-$id") }
+        app.removeSuggestionsForTrip(id)
         app.forgetDestination(id)
         app.forgetCover(id)
         saveLibrary(library.filterNot { it.id == id })
+        if (demo) go(Page.Trips)
     }
 
     private fun clearEdit() { editing = null; state["edit"] = false }
@@ -120,15 +189,27 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
         go(Page.Plan)
         return true
     }
-    private fun eligible(s: Stop) = s.valid && (if (demo) s.date in dates else s.date.asTripDate() != null)
+    private fun eligible(s: Stop) = s.valid && s.localOffsets()?.isEmpty() != true && (if (demo) s.date in dates else s.date.asTripDate() != null)
 
     fun launch(intent: Intent) {
         if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_PROCESS_TEXT) {
-            incoming = listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT),
-                intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString(),
-                intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()).joinToString("\n").take(12000)
-            go(Page.Plan)
-            go(Page.Add)
+            val inline = intent.inlineConfirmation()
+            if (inline != null) review(inline)
+            else {
+                review(Confirmation("", "If the transfer was interrupted, share the file again."))
+                loading = true
+                reading = viewModelScope.launch {
+                    val result = app.readConfirmation(intent)
+                    incoming = result.text
+                    importHint = result.notice
+                    state["draft"] = incoming
+                    state["hint"] = importHint
+                    loading = false
+                }
+            }
+        } else if (intent.action == PersonalWidget.OPEN) {
+            val id = PersonalWidget.tripId(app, intent)
+            if (id != null && library.any { it.id == id }) activate(id) else go(Page.Trips)
         } else if (intent.action == "dev.viaggio.ADD") {
             go(Page.Plan)
             go(Page.Add)
@@ -137,6 +218,8 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
         } else if (intent.action == "dev.viaggio.FLIGHT") {
             activate("")
             go(Page.Flight)
+        } else if (intent.action == Intent.ACTION_MAIN && demo && !prefs.contains("active")) {
+            go(Page.Trips)
         } else if (BuildConfig.DEBUG && intent.hasExtra("design")) {
             // Deterministic preview entry points, never accept writes or private data through them.
             if (!demo) activate("")
@@ -154,6 +237,8 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
     private fun stack(items: List<Page>) {
         pages = items
         state["draft"] = incoming
+        state["hint"] = importHint
+        state["suggestion"] = suggestionId
         state["pages"] = ArrayList(items.map { it.name })
         state["selected"] = stops.indexOf(selected)
     }
@@ -169,7 +254,7 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
             sharedItem = null
             state["share"] = -1
         }
-        if (page != Page.Add && pages.last() == Page.Add) { incoming = ""; clearEdit() }
+        if (page != Page.Add && pages.last() == Page.Add) leaveForm()
         when (page) {
             Page.Today -> stack(listOf(Page.Today))
             Page.Plan, Page.Share, Page.Trips -> stack(listOf(Page.Today, page))
@@ -178,7 +263,7 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
     }
 
     fun back() {
-        if (pages.last() == Page.Add) { incoming = ""; clearEdit() }
+        if (pages.last() == Page.Add) leaveForm()
         if (pages.size > 1) stack(pages.dropLast(1))
     }
 
@@ -210,6 +295,6 @@ class TripModel(private val app: Application, private val state: SavedStateHandl
 
     fun remove(stop: Stop) {
         replaceExtras((current?.bookings ?: extras) - stop)
-        back()
+        if (pages.last() == Page.Booking) back()
     }
 }

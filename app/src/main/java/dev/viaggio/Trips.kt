@@ -26,7 +26,7 @@ import java.time.format.DateTimeFormatter
 
 data class TravelPlan(val id: String, val name: String, val bookings: List<Stop>) {
     fun json() = JSONObject().put("id", id).put("name", name).put("bookings",
-        JSONArray(bookings.map { it.publicFields().put("note", it.note) }))
+        JSONArray(bookings.map { it.publicFields().put("note", it.note).put("zoneId",it.zoneId) }))
 }
 fun Context.library(): List<TravelPlan> {
     val array = JSONArray(tripPrefs.getString("library", "[]"))
@@ -41,6 +41,8 @@ private val dateFormat = DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
 fun MyTrips(model: TripModel) {
     var create by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
+    val pending = rememberPending()
+    var settings by remember { mutableStateOf<TravelPlan?>(null) }
     var deleting by remember { mutableStateOf<TravelPlan?>(null) }
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
@@ -52,7 +54,7 @@ fun MyTrips(model: TripModel) {
                     Text("My trips", Modifier.weight(1f), style = type.displaySmall, fontWeight = FontWeight.Bold)
                     StyleButton()
                 }
-                Text("Choose a trip to see its plans and add bookings.", style = type.bodyLarge)
+                Text(if (model.library.isEmpty()) "Start with a destination. Add bookings by hand or share a confirmation to Viaggio." else "Open a trip or tap its menu for widgets and assistant access.", style = type.bodyLarge)
             }
             item {
                 Button({ create = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
@@ -60,17 +62,18 @@ fun MyTrips(model: TripModel) {
                     Text("Create a trip", Modifier.padding(start = 8.dp))
                 }
             }
-            items(listOf(TravelPlan("", "Tokyo", baseTrip)) + model.library, key = { "trip-" + it.id }) { plan ->
+            items(pending, key = { "draft-${it.id}" }) { ReviewDraft(model, it) }
+            items(model.library + TravelPlan("", "Tokyo", baseTrip), key = { "trip-" + it.id }) { plan ->
                 val sample = plan.id.isEmpty()
                 val current = model.tripId == plan.id
                 val count = plan.bookings.size
                 Surface(onClick = { model.activate(plan.id) }, shape = RoundedCornerShape(24.dp),
-                    color = if (current) colors.primaryContainer else colors.surfaceContainerHigh) {
+                    color = if (current && !sample) colors.primaryContainer else colors.surfaceContainerHigh) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (sample) Image(painterResource(R.drawable.o_hanami), null, Modifier.size(68.dp))
                         else DestinationThumbnail(plan)
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                            if (current) Text("Current trip", style = type.labelLarge)
+                            if (current && !sample) Text("Current trip", style = type.labelLarge)
                             Text(plan.name, style = type.headlineSmall, fontWeight = FontWeight.Bold)
                             Text(if (sample) "Demo · 18–26 May 2027" else when(count){
                                 0 -> "Add your first booking"
@@ -78,17 +81,20 @@ fun MyTrips(model: TripModel) {
                                 else -> "$count bookings"
                             })
                         }
-                        if (!sample) IconButton({ deleting = plan }) {
-                            Icon(Icons.Rounded.DeleteOutline, "Delete ${plan.name}")
+                        if (!sample) IconButton({ settings = plan }) {
+                            Icon(Icons.Rounded.MoreVert, "Trip options for ${plan.name}")
                         }
                     }
                 }
             }
             item {
-                Text("Tokyo has a simulated flight, a Home widget and a Live Update. New trips start empty and stay on this device until you share them.",
+                Text("Tokyo is a demo. Personal bookings stay on this device unless you share them.",
                     color = colors.onSurfaceVariant, style = type.bodyMedium)
             }
         }
+    }
+    settings?.let { plan ->
+        TripSettings(plan, { settings=null; deleting=plan }, { settings=null })
     }
     if (create) AlertDialog(
         onDismissRequest = { create = false },
@@ -110,14 +116,18 @@ fun MyTrips(model: TripModel) {
 
 @Composable
 fun PersonalAgenda(journey: Journey, model: TripModel) {
+    if (model.style == 9) {
+        InterchangeAgenda(journey, model)
+        return
+    }
     val plan = model.current ?: return
     val rows = model.stops
     val today = journey.page == Page.Today
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val zone = rememberDestinationZone(plan.id) ?: java.time.ZoneId.systemDefault()
-    val now = java.time.LocalDateTime.now(zone)
-    val next = rows.firstOrNull { it.day().atTime(java.time.LocalTime.parse(it.time)) >= now }
+    val now = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+    val next = rows.firstOrNull { it.day().atTime(java.time.LocalTime.parse(it.time)).atZone(it.eventZone(zone)).toInstant() >= now }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 780.dp).fillMaxWidth(), contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {

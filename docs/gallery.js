@@ -12,7 +12,7 @@ const designs = {
   6: ['Dispatch', '#cddaf6', 'Open the photograph to unfold a departure board. The large blue number keeps a gate change in view.'],
   7: ['Interval', '#eedec1', 'Tap the countdown to trade minutes for a boarding time. The amber scale keeps your place as the numbers move.'],
   4: ['Aperture', '#d8e4ce', 'Compare the time in Milan and Tokyo over a full-bleed city photograph. A date change marks the overnight crossing.'],
-  9: ['Interchange', '#f6d29a', 'Follow the stripes all the way to the train. Open Transfer for a bilingual sign you can show at Haneda.'],
+  9: ['Interchange', '#f6d29a', 'One line connects every stop. Choose a booking to see its details, or open the Haneda transfer sign to find your train.'],
   10: ['Airpost', '#e7d4be', 'The ticket folds open into a pocket checklist. Stamp what you have packed and keep the rest for later.'],
   8: ['Afterglow', '#f5cabb', 'Switch between departure and arrival. The skyline changes from sunset to morning as you cross into the next day.']
 }
@@ -36,9 +36,13 @@ const views = [
   ['system','Trips','My trips'], ['system','Actions','Booking actions'], ['system','Cloud','Device sharing'], ['system','Planner','Personal itinerary'],
   ['system','Cover','Lisbon · ImageGen on Android'], ['print','lisbon-openai.webp','Lisbon · ImageGen'],
   ['print','lisbon-nano-banana-3.jpg','Lisbon · Nano Banana 3'], ['system','Banana','Lisbon · Nano Banana 3 on Android'],
-  ['system','Iceland','Reykjavík · FLUX on Android']
+  ['system','Iceland','Reykjavík · FLUX on Android'],
+  ['system','LisbonToday','Lisbon · Today'], ['landscape','LisbonWide','Lisbon · Landscape'],
+  ['landscape','LisbonTrain','Porto train · Local time'], ['system','Inbox','AppFunctions · Review'],
+  ['system','NextFlight','Trip widget · Flight'], ['system','NextTrain','Trip widget · Train']
 ]
 
+const betaViews = [22,23,24,25,26,27]
 const all = selector => [...document.querySelectorAll(selector)]
 const ids = families.slice(1).flatMap(f => f[1])
 const themes = {
@@ -73,7 +77,7 @@ const signs = {
   6:'<rect x="2" y="3" width="36" height="34" rx="7" fill="#1942ef"/><path fill="white" d="M8 12h24v4H8zM8 19h24v3H8zM8 25h10v3H8z"/>',
   7:'<circle cx="20" cy="20" r="17" fill="#ffb940"/><path d="M20 8v12l9 5" fill="none" stroke="#291d14" stroke-width="3"/>',
   4:'<circle cx="20" cy="20" r="18" fill="#252522"/><circle cx="20" cy="20" r="10" fill="none" stroke="#ddff66" stroke-width="4"/><circle cx="25" cy="15" r="3" fill="white"/>',
-  9:['#e24b36','#ff7438','#ffc54a','#53bca7'].map((c,i)=>'<path fill="'+c+'" d="M'+(1+i*7)+' 29l12-22 6 3-12 22Z"/>').join(''),
+  9:'<circle cx="20" cy="20" r="17" fill="#171719" stroke="#ffc74c" stroke-width="4"/><circle cx="20" cy="20" r="8" fill="#ffc74c"/>',
   10:'<g transform="rotate(-20 20 20)"><rect x="2" y="8" width="36" height="24" rx="5" fill="#ff854e"/><path d="M26 8v24" stroke="white" stroke-width="3" stroke-dasharray="3 2"/><path d="M8 19h12v3H8Z" fill="#212d40"/></g>',
   8:'<circle cx="20" cy="20" r="17" fill="#ff5939"/><path d="M4 23h32M6 28h28M11 33h18" stroke="#ffcd5c" stroke-width="3"/>'
 }
@@ -91,8 +95,8 @@ const player = by('#player'), video = by('video'), seek = by('input[type=range]'
 const large=by('#large'), still=by('#still')
 const url = new URL(location.href)
 const param = key => Number(url.searchParams.get(key))
-let design=ids.includes(param('d')) ? param('d') : 1
-let layout=sizes.includes(url.searchParams.get('layout'))?url.searchParams.get('layout'):'encore'
+let design=ids.includes(param('d')) ? param('d') : 9
+let layout=sizes.includes(url.searchParams.get('layout'))?url.searchParams.get('layout'):(design===9?'portrait':'encore')
 let group=families[param('family')]?param('family'):0
 let scene=scenes.includes(param('scene'))?param('scene'):0
 let film=movies[param('film')]?param('film'):0
@@ -100,7 +104,7 @@ let tab=url.searchParams.has('prints')?'prints':url.searchParams.has('family')?'
 let zoom=null
 const cap = text => text==='encore'?'Spotlight':text[0].toUpperCase()+text.slice(1)
 const clockText = t => Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-const screenSrc = (id, index) => views[index][0]==='print'?'prints/'+views[index][1]:index>=13?'screens/system/'+views[index][1]+'.webp':'screens/'+views[index][0]+'/'+id+'-'+views[index][1]+'.webp'
+const screenSrc = (id, index) => views[index][0]==='print'?'prints/'+views[index][1]:index>=13?'screens/system/'+views[index][1]+'.webp':'screens/'+views[index][0]+'/'+id+'-'+views[index][1]+'.webp'+(id===9?'?v=6':'')
 const nameOf = id => designs[id][0]
 const familyOf = id => families.findIndex((f,n)=>n && f[1].includes(id))
 const deviceName = key => key==='foldable'?'Expanded foldable':cap(key)
@@ -163,6 +167,7 @@ function illustration(id){
   const flight='<svg class="route" viewBox="0 0 550 180" preserveAspectRatio="xMinYMax meet"><path d="M-14 145C94 175 241 88 168 59S100 158 283 58" stroke="currentColor" opacity=".65" stroke-width="2.5" stroke-dasharray="7 7" fill="none"/><path d="M266 34l14-4 14 10 18-7q13-5 14 1t-11 9l-15 5-7 20-9 4 1-19-14 4-8-10 5-2 7 4 9-4Z" fill="currentColor"/></svg>'
   if(id===1)return flight+'<img class="cat" src="studio/hanami.svg" alt="">'
   if(id===2||id===3)return '<img src="studio/'+nameOf(id).toLowerCase()+'.svg" alt="">'
+  if(id===9)return '<svg class="route" viewBox="0 0 550 190" preserveAspectRatio="xMinYMax meet"><circle cx="297" cy="104" r="83" fill="#ee563e"/><path d="M-20 174L195 58L365 180Z" fill="#fff1d9"/><path d="M-10 115L108 99L152 120L264 93L430 180H-10Z" fill="#323337"/><path d="M0 166L240 139L363 114L446 139L521 178H0Z" fill="#5dc7b6"/><path d="M0 191V173L168 146L287 161L400 137L558 178V191Z" fill="var(--page)"/><path fill="#ffc74c" transform="translate(358 34) rotate(-23) scale(.8)" d="M0 20H34L12 -7H24L59 20H88Q118 27 88 34H59L24 61H12L34 34H0L-10 47H-18L-12 27L-18 7H-10Z"/></svg>'
   if(familyOf(id)===2)return '<svg class="route" viewBox="0 0 550 170" preserveAspectRatio="xMinYMax meet"><path d="M-8 38H490M-8 149H490" stroke="currentColor" stroke-width="2"/><text fill="currentColor" x="20" y="119" style="font:700 81px Poster">MXP</text><text x="355" y="119" fill="currentColor" style="font:700 81px Poster">HND</text><path d="M169 93h155" stroke="currentColor" stroke-width="2" stroke-dasharray="3 6"/><path fill="var(--hot)" d="M195 86H225L208 60H219L249 86H279Q304 94 279 102H249L219 128H208L225 102H195L184 115H177L182 94L177 73H184Z"/></svg>'
   return '<svg viewBox="0 0 550 190" preserveAspectRatio="xMinYMax slice"><circle cx="360" cy="118" r="97" fill="var(--hot)"/>'+['#e34e39','#ff7241','#ffc74c','#5dc7b6'].map((c,i)=>'<path transform="translate(0 '+(i*15)+')" fill="none" stroke="'+c+'" stroke-width="15" d="M-25 85H120Q196 85 233 16T391 -40"/>').join('')+'<path d="M100 210L315 50L500 210Z" fill="var(--page)"/><path d="M243 104L315 50L377 103L334 86L353 109L316 84L308 107L287 87Z" fill="var(--ink)"/><path d="M0 180L195 148L266 173L420 123L630 177V196H0Z" fill="var(--stage)"/></svg>'
 }
@@ -170,7 +175,7 @@ function drawDesign(){
   const id=design, t=themes[id], which=familyOf(id)
   pressed('#lineup button',ids.indexOf(id))
   by('#motif').innerHTML=sign(id)
-  by('#family').textContent=['Organic','Typography','Modern retro'][which-1]+'  /  '+['First place','Second place','Third place'][families[which][1].indexOf(id)]
+  by('#family').textContent=id===9?'Modern retro  /  Android beta':['Organic','Typography','Modern retro'][which-1]+'  /  '+['First place','Second place','Third place'][families[which][1].indexOf(id)]
   by('#title').textContent=nameOf(id)
   by('#title').style.setProperty('--size',id===9?'6.5vw':id===4?'6.9vw':'7.5vw')
   by('#story').textContent=designs[id][2]
@@ -178,7 +183,7 @@ function drawDesign(){
   by('.art').innerHTML=illustration(id)
   by('#theme').textContent=t[9]
   by('#type').textContent=t[8]
-  by('#description').textContent='Explore '+nameOf(id)+' across the trip, from a shared email to the Home screen.'
+  by('#description').textContent=id===9?'Try the Lisbon beta first, then compare it with the original Tokyo demo.':'Explore '+nameOf(id)+' across the trip, from a shared email to the Home screen.'
   by('#notes').href='https://github.com/rock3r/viaggio/blob/main/docs/'+['Organic','Type','Retro'][which-1]+'.md'
   by('.swatches').replaceChildren()
   for (const color of t[10].split(' ')){
@@ -189,7 +194,7 @@ function drawDesign(){
     swatch.title=hex
   }
   by('#stills').replaceChildren()
-  for(const s of scenes){
+  for(const s of (id===9?[...betaViews,...scenes]:scenes)){
     const pic=button(views[s][2],()=>openShot(id,s),'#stills','<img loading="lazy" src="'+screenSrc(id,s)+'" alt=""><span>'+views[s][2]+'</span>')
     pic.className=views[s][0]
   }
@@ -226,6 +231,10 @@ function openShot(id,s){
 function stepShot(dir){
   if(!zoom)return
   const [id,s]=zoom
+  if(betaViews.includes(s)){
+    openShot(id,betaViews[(betaViews.indexOf(s)+dir+betaViews.length)%betaViews.length])
+    return
+  }
   if(s===18||s===19){openShot(id,s===18?19:18);return}
   if(s>=17){const covers=[17,20,21];openShot(id,covers[(covers.indexOf(s)+dir+3)%3]);return}
   if(s>=13){openShot(id,13+(s-13+dir+4)%4);return}
@@ -307,10 +316,10 @@ function loadFilm(t=0,resume=false){
   by('#encore').setAttribute('aria-pressed',String(layout==='encore'))
   by('.screen').classList.toggle('single',!tour&&film>=2)
   video.setAttribute('aria-label',label)
-  if(tour||film>=2)video.poster=path+'.webp'
-  else video.poster=path+'.jpg'
-  video.preload=tour?'metadata':'auto'
-  video.src=path+'.mp4'
+  const revision=(tour?design===9:film===0)?'?v=6':''
+  video.poster=path+(tour||film>=2?'.webp':'.jpg')+revision
+  video.preload=tour&&!t?'metadata':'auto'
+  video.src=path+'.mp4'+revision
   video.playbackRate=rate
   by('#download').href=video.src
   by('#download').download='Viaggio-'+label+'.mp4'
@@ -320,10 +329,16 @@ function loadFilm(t=0,resume=false){
   video.onloadedmetadata=()=>{
     seek.max=String(video.duration)
     video.playbackRate=rate
+    progress()
+    if(!t&&resume)video.play().catch(()=>{})
+  }
+  // Some servers have no byte ranges. Seeking before the first frame is
+  // decoded there can silently land at zero on a cold load.
+  video.onloadeddata=()=>{
     if(t>0)video.currentTime=frameTime(frameIndex(t))
     progress()
     controls()
-    if(resume)video.play().catch(()=>{})
+    if(t>0&&resume)video.play().catch(()=>{})
   }
   controls()
   progress()

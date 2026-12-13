@@ -1,6 +1,25 @@
 # Viaggio · Android travel planner
 
-A Jetpack Compose travel companion, built twelve ways and narrowed to nine. Open the **[interactive gallery](https://rock3r.github.io/viaggio/)** to compare the same journey across designs. Install the **[Android prototype](https://github.com/rock3r/viaggio/releases/latest/download/viaggio.apk)** to try the gestures, gate updates and Home widgets.
+An Android travel planner built in Jetpack Compose. **[Install the 0.4 beta](https://github.com/rock3r/viaggio/releases/latest/download/viaggio.apk)** or [look around a personal trip](https://rock3r.github.io/viaggio/?d=9&image=9-22). The beta uses Interchange. The [studio](https://rock3r.github.io/viaggio/) keeps all nine finalists available.
+
+[![Interchange in landscape with a single route, boarding time and new gate](docs/screens/system/Gate.webp)](https://rock3r.github.io/viaggio/?d=9&layout=landscape&t=3.7)
+
+## Try a trip in five minutes
+
+1. Open **My trips → Create a trip** and enter Lisbon. A fresh install starts in My trips. Existing trips and design choices carry forward.
+2. Select the three lines below in a notes app and share them to Viaggio. Review the train, date, time and **Europe/Lisbon** zone. Save, rotate the phone and open the booking.
+3. Choose **Trips → ⋮** beside Lisbon. Pin the trip widget. Add a second booking and use the widget arrow to cycle between them. The body opens the trip.
+4. On supported Android versions, the same menu enables AppFunctions for one trip. A compatible caller can submit a suggestion with `proposeBooking` or read the next category and local time via `nextTripEvent`. Review or discard suggestions in **Trips**.
+
+```text
+Train confirmation
+Lisbon to Porto
+22 February 2027, 09:16
+```
+
+Use fictional bookings while testing. The APK uses a development signing key. Keep original confirmations and a separate, recoverable itinerary. [What still needs to work before travel](docs/roadmap.md).
+
+## Design studies
 
 [![Hanami, Dispatch and Interchange on Android](docs/winners.jpg)](https://rock3r.github.io/viaggio/)
 
@@ -10,14 +29,14 @@ A Jetpack Compose travel companion, built twelve ways and narrowed to nine. Open
 | [Typography](https://rock3r.github.io/viaggio/?family=2) | Dispatch | Interval | Aperture | Folio |
 | [Modern retro](https://rock3r.github.io/viaggio/?family=3) | Interchange | Airpost | Afterglow | Orbital |
 
-**Interchange** opens first. Its route stripes lead from boarding time and gate to the rest of the trip. Two of three AI reviewers chose it overall. The third preferred Hanami, whose gate tile doubles as a sign you can show someone across a crowded lounge. [Read the ballots and disagreements](docs/jury.md).
+**Interchange** gives the route a single four-colour line. On wide screens, select a stop to put the booking and its actions beside the route. Two of three AI reviewers chose it overall. The third preferred Hanami, whose gate tile doubles as a sign you can show someone across a crowded lounge. [Read the ballots and disagreements](docs/jury.md).
 
 ## Plan another trip
 
-Choose **Trips → Create a trip**. Try “Lisbon in spring” for the two bundled illustrations. A new trip has its own bookings and private notes. Add a flight, hotel, train or parking reservation manually, or send confirmation text from the Sharesheet or the Android text selection menu. Review the date and time before saving. Open a booking to edit it, remove it, draft a calendar event or hand a search to a maps app.
+Choose **Trips → Create a trip**. Try “Lisbon in spring” for the two bundled illustrations. A new trip has its own bookings and private notes. Add a flight, hotel, train or parking reservation manually, or send confirmation text from the Sharesheet or the Android text selection menu. Review the date and local time before saving. Text and HTML shares, selected text, and individual email or calendar files are supported. See [import limits and data handling](docs/data.md). Open a booking to edit it, remove it, draft a calendar event or hand a search to a maps app.
 
 - **Today → photo icon** switches between the offline horizon, a local photo and a destination print. Lisbon also has ImageGen and Nano Banana 3 versions. [Compare the two prints](https://rock3r.github.io/viaggio/?prints=1).
-- **Set city for time and weather** looks up a city, saves its time zone locally and lets you request a forecast. Check the calendar zone when a leg departs from another city. Each draft is one hour long.
+- **Set city for time and weather** looks up a city, saves its time zone locally and lets you request a forecast. Each personal booking can have its own departure or check-in zone. Calendar drafts start at the stored local time and default to one hour.
 - **Check flight status** uses your own Aviationstack key for on-demand lookups. See the [personal travel data guide](docs/data.md) for costs, coverage and alternatives.
 - **Share → Share between devices** creates or joins a seven-day [test session](trips/README.md). Use fictional data. Anyone with a trip key can read, add to or delete its shared copy. Refresh and review incoming bookings before merging them. Edits and deletions stay local. Keep this key separate from a gallery feedback invitation.
 
@@ -29,7 +48,7 @@ Review links enable shared notes. Anyone holding one can read the thread and add
 
 ## Take the trip
 
-The trip is fictional. It is 09:43 in Milan on 18 May 2027. You have 42 minutes before boarding NH 208. The arrival at Haneda is the next morning. Times in this demo stay fixed so every design faces the same test.
+Select **Trips → Tokyo** to open the fictional demo. It is 09:43 in Milan on 18 May 2027. You have 42 minutes before boarding NH 208. The arrival at Haneda is the next morning. Times in this demo stay fixed so every design faces the same test.
 
 1. Open **Flight details**, turn on tracking and choose **Simulate gate change**. Go back to Today. Follow B12 to B18 in the [gallery](https://rock3r.github.io/viaggio/?scene=2), the itinerary, the notification and the widget.
 2. Tap the **palette** to switch designs. Try holding Hanami’s flight button, enlarging the yellow gate, tapping Interval’s 42 and reading Airpost’s tickets. **Show 3 alternates** opens the other candidates. The same sheet lets you reset the gate and, on supported launchers, add the flight widget.

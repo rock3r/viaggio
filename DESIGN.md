@@ -2,6 +2,12 @@
 
 **At 09:43 in Milan you have 42 minutes to board.** A design earns its place by making that fact easy to find, keeping the gate current and helping you hand off the right information to a companion.
 
+## Interchange in the beta
+
+Use the four-colour line once per visible window. The line connects bookings and the active station identifies the selection. Place a single value at the decision point, especially the new gate. Keep the old gate subordinate. A departing surface clears before the arriving route appears.
+
+In compact-height landscape, the itinerary owns the line. The adjacent pane owns actions and details, with boarding time, gate and seat above the first scroll in the standard phone test. The itinerary stays available while a user changes stops. The trip picker lives in Trips. On a personal trip, Today pairs the destination with upcoming bookings and Itinerary pairs the route with the next or selected booking. When a booking has a different UTC offset, show its local clock first and the device equivalent beside it.
+
 ## Common ground
 
 The working [product brief](PRODUCT.md) fixes the traveller, schedule and four booking categories. The Android UX Skills workflow supplied the adaptive and interaction checks. UX Studio provided the original locked Pacific palette, Outfit and Manrope samples. We applied the generated baseline in a scratch theme and replaced its colours and display roles for the three studies. The app builds directly from the Kotlin sources and bundled fonts. It has no Studio runtime requirement.

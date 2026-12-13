@@ -6,6 +6,16 @@ Start in **My trips → Create a trip**. Enter bookings or share confirmation te
 
 ## What works in Android
 
+### Personal trips and assistant access
+
+A booking stays in the app’s local preferences unless you share it. The Android share target accepts plain text, HTML, one email file (.eml) or one calendar file (.ics), subject to the sender providing a compatible content type and read access. The file limit is 256 KiB. Review text is limited to 12,000 characters. Parsing runs locally. Only the first calendar event is offered. Verify the kind, title, start, time zone and trip before saving. Supply missing or ambiguous fields yourself. Multi-leg documents, PDF and inbox sync are still open work.
+
+Personal bookings store the time zone you accept. A valid calendar TZID can supply it. Otherwise check the proposed city or device zone, especially for outbound flights. A clock change can skip a local time entirely or repeat it. Viaggio blocks skipped times and warns when it uses the first occurrence of a repeated hour. Older bookings without a zone follow the trip city or device until edited. Shared test sessions carry the title, category, local date and time. Recheck the zone on a receiving device.
+
+In **Trips**, open a personal trip’s menu. Pin its widget only if the home screen may show booking titles. Its arrow cycles through upcoming bookings. Its body opens the trip. Android may defer timed refreshes.
+
+The same menu allows AppFunctions for one personal trip at a time. Access starts off. A compatible caller can request the type and local schedule of the next booking, including the zone. It can submit confirmation text as a draft. Viaggio keeps up to twelve suggestions locally, discards expired entries when the inbox is read after seven days, and removes that trip’s suggestions on deletion. Check the original before accepting. Assistant compatibility varies. The two legacy Tokyo functions are separate and can return demo additions, so keep private details out of the demo.
+
 ### Check a flight near departure
 
 1. Add a flight with its IATA number in the title and the scheduled departure date at the origin airport.

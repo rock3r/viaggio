@@ -17,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -44,6 +45,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.*
+
+// The same handoff applies to taps, Up and system Back. The two surfaces
+// take turns owning the transit line, including on the shortest phone layout.
+private object RouteMotion {
+    private const val clearMillis = 85
+    private const val revealMillis = 145
+    val clear = tween<Float>(clearMillis)
+    val reveal = tween<Float>(revealMillis, delayMillis = clearMillis)
+    val lift = tween<IntOffset>(revealMillis, delayMillis = clearMillis)
+}
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<TripModel>()
@@ -90,6 +101,7 @@ private val destinations = listOf(
     Triple(Page.Trips, "Trips", Icons.Rounded.Luggage),
     Triple(Page.Share, "Share", Icons.Rounded.Share)
 )
+val LocalPaired = staticCompositionLocalOf { false }
 val LocalEmbeddedPlan = staticCompositionLocalOf { false }
 val LocalCompanion = staticCompositionLocalOf { false }
 private val LocalStylePicker = staticCompositionLocalOf<() -> Unit> { {} }
@@ -136,6 +148,7 @@ fun Viaggio(model: TripModel) {
             else -> message("Turn on notifications in Android settings to follow this flight.")
         }
     }
+    val pending = rememberPending()
     val id = model.style
     Design(id) {
         val view = LocalView.current
@@ -163,7 +176,11 @@ fun Viaggio(model: TripModel) {
                         item(
                             selected = active == page,
                             onClick = { model.go(page) },
-                            icon = { Icon(icon, null) },
+                            icon = {
+                                if (page == Page.Trips && pending.isNotEmpty()) {
+                                    BadgedBox(badge = { Badge { Text(pending.size.toString()) } }) { Icon(icon, null) }
+                                } else Icon(icon, null)
+                            },
                             label = { Text(if (smallNav && page == Page.Plan) "Plan" else name) }
                         )
                     }
@@ -177,7 +194,15 @@ fun Viaggio(model: TripModel) {
                     val strategy = rememberListDetailSceneStrategy<Page>()
                     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
-                    val detailMotion = NavDisplay.transitionSpec {
+                    // Never crossfade two copies of the Interchange line. The departing
+                    // surface clears before the next route is revealed.
+                    val routeTransition: AnimatedContentTransitionScope<*>.() -> ContentTransform = {
+                        (fadeIn(RouteMotion.reveal) + slideInVertically(RouteMotion.lift) { it / 60 })
+                            .togetherWith(fadeOut(RouteMotion.clear))
+                    }
+                    val detailMotion = if (id == 9) {
+                        NavDisplay.transitionSpec(routeTransition) + NavDisplay.popTransitionSpec(routeTransition)
+                    } else NavDisplay.transitionSpec {
                         (slideInHorizontally(spatial) { minOf(it / 8, 112) } + fadeIn(effects)) togetherWith
                             (slideOutHorizontally(spatial) { -minOf(it / 20, 42) } + fadeOut(effects))
                     } + NavDisplay.popTransitionSpec {
@@ -192,14 +217,19 @@ fun Viaggio(model: TripModel) {
                         modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding(),
                         onBack = { model.back() },
                         sceneStrategies = listOf(strategy),
-                        transitionSpec = transition,
-                        popTransitionSpec = transition,
+                        transitionSpec = if (id == 9) routeTransition else transition,
+                        popTransitionSpec = if (id == 9) routeTransition else transition,
                         entryProvider = { page ->
                             val metadata = when (page) {
                                 Page.Today, Page.Plan -> ListDetailSceneStrategy.listPane(
                                     sceneKey = page,
                                     detailPlaceholder = {
-                                        val paired = if (page == Page.Today) Page.Plan else if (model.demo) Page.Flight else Page.Trips
+                                        val paired = when {
+                                            model.demo && model.style == 9 -> Page.Flight
+                                            page == Page.Today -> Page.Plan
+                                            model.demo -> Page.Flight
+                                            else -> Page.Booking
+                                        }
                                         CompositionLocalProvider(
                                             LocalEmbeddedPlan provides (paired == Page.Plan),
                                             LocalCompanion provides (paired == Page.Plan)
@@ -230,12 +260,38 @@ fun Viaggio(model: TripModel) {
 private fun Pane(
     page: Page, model: TripModel, track: () -> Unit, message: (String) -> Unit, placeholder: Boolean = false
 ) {
+    val windowWidth = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Navigation 3 allocates panes after window insets and rail space are known.
+        // Narrow single-pane landscapes still need the complete standalone screen.
+        val paired = placeholder || windowWidth - constraints.maxWidth > with(androidx.compose.ui.platform.LocalDensity.current) { 240.dp.toPx() }
+        CompositionLocalProvider(LocalPaired provides paired) {
+            PaneContent(page, model, track, message, placeholder)
+        }
+    }
+}
+
+@Composable
+private fun PaneContent(
+    page: Page, model: TripModel, track: () -> Unit, message: (String) -> Unit, placeholder: Boolean
+) {
     val journey = Journey(page, model, track)
+    if (placeholder && page == Page.Flight && model.style == 9 && model.pages.last() == Page.Today) {
+        BoardingSummary(journey)
+        return
+    }
+    val booking = if (placeholder && page == Page.Booking && !model.demo) {
+        upcomingBooking(model) ?: run { EmptyItinerary(journey); return }
+    } else model.selected
+    if (model.demo && model.style == 9 && LocalPaired.current && (page == Page.Today || page == Page.Plan)) {
+        TokyoRoute(model, journey)
+        return
+    }
     val narrow = !currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(360)
     val heading = when (page) {
         Page.Flight -> if (narrow) "Flight" else "Flight details"
         Page.Add -> if (model.editing != null) "Edit booking" else if (narrow) "Booking" else if (model.incoming.isBlank()) "Add booking" else "Review booking"
-        Page.Booking -> model.selected?.kind
+        Page.Booking -> booking?.kind
         else -> null
     }
     Column(Modifier.fillMaxSize()) {
@@ -250,21 +306,21 @@ private fun Pane(
                 },
                 actions = {
                     if (page != Page.Add) IconButton(onClick = {
-                        model.shareOnly(if (page == Page.Flight) outbound else model.selected)
+                        model.shareOnly(if (page == Page.Flight) outbound else booking)
                     }) {
                         Icon(Icons.Rounded.Share, if (page == Page.Flight) "Share flight" else "Share booking")
                     }
                     if (page == Page.Add) StyleButton()
-                    else BookingTools(if (page == Page.Flight) outbound else model.selected, model, message)
+                    else BookingTools(if (page == Page.Flight) outbound else booking, model, message)
                 }
             )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (page) {
                 Page.Trips -> MyTrips(model)
-                Page.Add -> AddBooking(model, message)
+                Page.Add -> key(model.tripId,model.incoming,model.editing) { AddBooking(model, message) }
                 Page.Share -> ShareTrip(model, message)
-                Page.Booking -> Booking(model)
+                Page.Booking -> key(booking) { Booking(model, booking) }
                 else -> if (model.demo) Cover(model.style, journey) else PersonalAgenda(journey, model)
             }
         }

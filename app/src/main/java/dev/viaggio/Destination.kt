@@ -60,6 +60,7 @@ fun Context.destinationZone(tripId: String): ZoneId? = destination(tripId)?.zone
 
 fun Context.forgetDestination(tripId: String) {
     tripPrefs.edit { remove("destination-$tripId") }
+    PersonalWidget.refresh(this)
 }
 
 @Composable
@@ -170,7 +171,7 @@ private fun parseWeather(raw: String): Weather {
 }
 
 @Composable
-private fun Notice(text: String) {
+internal fun Notice(text: String) {
     Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
 }
 
@@ -231,6 +232,7 @@ fun DestinationGuide(plan: TravelPlan) {
     val context = LocalContext.current
     if (choose) ChooseCity(city?.title?.substringBefore(',') ?: plan.name, { selected ->
         context.tripPrefs.edit { putString("destination-${plan.id}", selected.json()) }
+        PersonalWidget.refresh(context)
         choose = false
     }) { choose = false }
     if (city == null) {

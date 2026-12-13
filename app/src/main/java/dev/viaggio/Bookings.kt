@@ -4,6 +4,9 @@ package dev.viaggio
 import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneOffset
+import java.time.ZoneId
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 
 import android.content.Intent
 import androidx.compose.foundation.layout.*
@@ -47,18 +50,28 @@ private fun Action(text: String, onClick: () -> Unit, enabled: Boolean = true) {
 
 @Composable
 fun AddBooking(model: TripModel, message: (String) -> Unit) {
+    if (model.loading) {
+        Form {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text("Reading the confirmation on this device…")
+            TextButton(model::back) { Text("Cancel") }
+        }
+        return
+    }
     val editing = model.editing
+    var guidance by rememberSaveable { mutableStateOf(model.importHint) }
     var source by rememberSaveable { mutableStateOf(model.incoming) }
     var reviewing by rememberSaveable { mutableStateOf(source.isNotBlank()) }
     var importing by rememberSaveable { mutableStateOf(false) }
     Form {
+        if (guidance.isNotBlank()) Notice(guidance)
         if (importing) {
             Text("From a confirmation", style = MaterialTheme.typography.headlineMedium)
-            Text("Paste a booking or share text from your email app to Viaggio. Extraction runs on this device.")
+            Text("Paste a confirmation or share text, a calendar event or an email file to Viaggio. Review one booking at a time.")
             OutlinedTextField(source, { source = it.take(12000) }, label = { Text("Confirmation text") },
                 minLines = 4, maxLines = 9, modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = { source = example }) { Text("Use sample train email") }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (model.demo) TextButton(onClick = { source = example }) { Text("Use sample train email") }
+            if (model.demo) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((label, sample) in listOf(
                     "Flight" to "Flight confirmation\nTokyo to Sapporo\n22 May 2027, 08:15",
                     "Hotel" to "Hotel confirmation\nKamakura Guesthouse\n20 May 2027, 16:00",
@@ -67,7 +80,15 @@ fun AddBooking(model: TripModel, message: (String) -> Unit) {
                     SuggestionChip(onClick = { source = sample }, label = { Text(label) })
                 }
             }
-            Action("Review details", { importing = false; reviewing = true }, source.isNotBlank())
+            Action("Review details", {
+                val parsed = prepareConfirmation(source)
+                guidance = parsed.notice
+                if (parsed.text.isNotBlank()) {
+                    source = parsed.text
+                    importing = false
+                    reviewing = true
+                }
+            }, source.isNotBlank())
             TextButton(onClick = { importing = false; source = "" }) { Text("Enter manually") }
             return@Form
         }
@@ -77,7 +98,12 @@ fun AddBooking(model: TripModel, message: (String) -> Unit) {
         var date by rememberSaveable(source) { mutableStateOf(if (reviewing || editing != null) draft.date else if (model.demo) "19 May" else LocalDate.now().toString()) }
         var time by rememberSaveable(source) { mutableStateOf(draft.time) }
         var note by rememberSaveable(source) { mutableStateOf(draft.note) }
-        val stop = Stop(kind, title.trim(), date, time.trim(), note.trim())
+        val place = rememberDestinationZone(model.tripId)
+        var zone by rememberSaveable(source, model.tripId) {
+            mutableStateOf(if (model.demo) "" else draft.zoneId.ifBlank { (place ?: ZoneId.systemDefault()).id })
+        }
+        val stop = Stop(kind, title.trim(), date, time.trim(), note.trim(), zone)
+        val offsets = stop.localOffsets()
         val duplicate = model.stops.any { it != editing && it.sameBooking(stop) }
         if (editing != null) {
             Text("Update this booking in ${model.destination}. Shared copies keep the original details.")
@@ -90,9 +116,15 @@ fun AddBooking(model: TripModel, message: (String) -> Unit) {
             Text("Enter manually", style = MaterialTheme.typography.headlineSmall)
         } else {
             Text("Check the details", style = MaterialTheme.typography.headlineMedium)
-            Text("Review the date and local time for ${model.destination}. Only the fields below will be saved.")
+            if (model.suggestionId != null) Text("Suggested by an assistant. Check against the original confirmation.")
+            Text("Review the local date and time. Only the fields below will be saved.")
+            DraftTrip(model, Confirmation(source, guidance))
             Card(Modifier.fillMaxWidth()) {
-                Text(source.take(400), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+                var expanded by rememberSaveable(source) { mutableStateOf(false) }
+                Text(if (expanded) source else source.take(300), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+                if (source.length > 300) TextButton({ expanded = !expanded }, Modifier.padding(horizontal=12.dp)) {
+                    Text(if (expanded) "Show less" else "Read full confirmation")
+                }
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -133,8 +165,13 @@ fun AddBooking(model: TripModel, message: (String) -> Unit) {
                 placeholder = { Text("09:16") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text), modifier = Modifier.weight(1f))
         }
-        Text(if (model.demo) "Tokyo · 18–26 May 2027 · 24-hour time" else "${model.destination} · Local date and 24-hour time", style = MaterialTheme.typography.bodyMedium)
-        if (reviewing && date.isBlank()) Text(if (model.demo) "Select a date in the Tokyo demo or create your own trip under Trips." else "Select a date for this booking.")
+        if (model.demo) Text("Tokyo · 18–26 May 2027 · 24-hour time", style = MaterialTheme.typography.bodyMedium)
+        else {
+            BookingZone(zone, place) { zone = it }
+            if (offsets?.isEmpty() == true) Text("The clock skips this time. Check the local time and time zone.", color = MaterialTheme.colorScheme.error)
+            if (offsets != null && offsets.size > 1) Text("This hour occurs twice. Using the first occurrence (UTC${offsets.first()}).")
+        }
+        if (reviewing && date.isBlank()) Text(if (model.demo) "Check the date or choose a personal trip above." else "Select a date for this booking.")
         OutlinedTextField(note, { note = it.take(240) }, label = { Text("Private notes (optional)") },
             maxLines = 3, modifier = Modifier.fillMaxWidth())
         if (duplicate) Text("Already in your itinerary.", color = MaterialTheme.colorScheme.error)
@@ -144,16 +181,58 @@ fun AddBooking(model: TripModel, message: (String) -> Unit) {
             if (editing != null) {
                 if (model.saveEdit(stop)) message("Updated ${stop.title}") else message("Check this booking and try again.")
             } else if (model.add(listOf(stop)) == 1) {
+                model.acceptDraft()
                 model.go(Page.Plan)
                 message("Added ${stop.title}")
             }
-        }, stop.valid && !duplicate)
+        }, stop.valid && !duplicate && offsets?.isEmpty() != true)
     }
 }
 
 @Composable
-fun Booking(model: TripModel) {
-    val item = model.selected ?: return
+private fun BookingZone(current: String, place: ZoneId?, select: (String) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton({ open = true }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
+        Icon(Icons.Rounded.Schedule, null)
+        Text("Time zone · " + current.replace('_', ' '), Modifier.weight(1f).padding(horizontal = 10.dp))
+        Icon(Icons.Rounded.ArrowDropDown, null)
+    }
+    if (!open) return
+    var query by rememberSaveable { mutableStateOf("") }
+    val zones = remember(place, current) {
+        (listOfNotNull(current, place?.id, ZoneId.systemDefault().id, "UTC") +
+            ZoneId.getAvailableZoneIds().sorted()).distinct()
+    }
+    val matches = remember(query, zones) {
+        zones.filter { it.contains(query.trim().replace(' ', '_'), ignoreCase = true) }
+    }
+    androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
+        Surface(shape = MaterialTheme.shapes.extraLarge) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(query, { query = it }, singleLine = true,
+                        label = { Text("Search time zones") }, modifier = Modifier.weight(1f))
+                    IconButton({ open = false }) { Icon(Icons.Rounded.Close, "Cancel") }
+                }
+                if (matches.isEmpty()) Text("Try a region or city, such as Lisbon.", Modifier.padding(12.dp))
+                key(query) {
+                    LazyColumn(Modifier.weight(1f)) {
+                        items(matches, key = { it }) { id ->
+                            TextButton({ select(id); open = false }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text(id.replace('_', ' '), Modifier.weight(1f))
+                                if (id == current) Icon(Icons.Rounded.Check, "Selected")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun Booking(model: TripModel, selected: Stop? = model.selected) {
+    val item = selected ?: return
     if (item == baseTrip[3]) {
         val style = model.style
         val onPlan = { model.go(Page.Plan) }
@@ -164,15 +243,20 @@ fun Booking(model: TripModel) {
         }
         return
     }
-    var confirm by rememberSaveable { mutableStateOf(false) }
+    var confirm by rememberSaveable(item) { mutableStateOf(false) }
     Form {
         Text(item.title, style = MaterialTheme.typography.headlineLarge)
-        HorizontalDivider()
-        Text("${item.date}  ·  ${item.time}", style = MaterialTheme.typography.headlineMedium)
-        Text("Local time · Calendar uses ${item.eventZone(rememberDestinationZone(model.tripId)).id}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val plan = model.current
+        if (model.style == 9 && plan != null && item.date.asTripDate() != null) {
+            BookingTime(plan, item)
+        } else {
+            HorizontalDivider()
+            Text("${item.date}  ·  ${item.time}", style = MaterialTheme.typography.headlineMedium)
+            Text("Local time · Calendar uses ${item.eventZone(rememberDestinationZone(model.tripId)).id}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (item.note.isNotEmpty()) Text(item.note, style = MaterialTheme.typography.bodyLarge)
         if (item.kind == "Flight") FlightLookup(item)
-        Action("View itinerary", { model.go(Page.Plan) })
+        if (!LocalPaired.current) Action("View itinerary", { model.go(Page.Plan) })
         if (item !in baseTrip) {
             OutlinedButton(onClick = { model.edit(item) }, Modifier.fillMaxWidth()) { Text("Edit booking") }
             TextButton(onClick = { confirm = true }) { Text("Remove booking") }

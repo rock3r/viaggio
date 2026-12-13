@@ -1,5 +1,16 @@
 # Verification record · 13 December 2026
 
+## Viaggio 0.4.0 · Interchange beta
+
+Only fictional bookings were used. This section supersedes earlier entries about the default screen, supported imports, personal widgets and AppFunctions.
+
+- Both Android builds, the instrumentation APK and 28 JVM tests passed. Lint caught a locale fallback that could miss language changes. The final lint run reported zero errors and nine warnings covering version updates, backup metadata, widget layouts and preference writes. The APK signature verified. The Android UX motion scan returned no findings on 38 Kotlin files and the manifest after moving the gate fill into drawing and naming the timing specs.
+- The API 37 emulator suite with the loopback companion reported 27 cases including six conditional skips. The 21 executed cases include saving an assistant suggestion, changing its zone, recreation, editing, privacy checks, widget rendering and the REST round trip. A separate motion-disabled run executed eight journey, workspace and review cases with two conditional skips. The opt-in wide test passed separately at 1616 × 720, 1260 × 1052 and 1680 × 1120. It requires exactly one visible boarding time and one new gate and checks switching to a hotel and back.
+- On a separate emulator, an Android share opened a booking for review. A personal trip was created during import. The launcher's pin dialog linked a widget to that trip. An Android shell AppFunctions call first returned the disabled response. Once enabled, the assistant suggestion stayed pending until reviewed. After upgrading to the optimized APK, the widget cycled from the flight to the train and opened Lisbon. Android invoked both personal functions on the optimized build. The train showed 09:16 in Lisbon and 10:16 on the device. These checks used the Android system interface, without a conversational assistant.
+- The four Interchange tours, Spotlight and gate comparison were re-rendered with the Compose test clock. Decoded ticks were compared against the captures or source tours. All 50 MP4s passed the 60 Hz presentation timestamp checks. This verifies the encoded timeline. It does not measure live rendering performance on a physical phone.
+- A local Playwright pass at 320, 390 and 1440 CSS pixels checked the shared landscape moment without page overflow. The six new personal-trip images opened and cycled. Switching devices preserved the playback position. On a local server a cold seek once landed at zero. The player now waits for the first decoded frame before seeking to a shared moment.
+- Physical fold posture, real provider updates, restore, companion access control and assistant-app compatibility still need testing. See the [readiness checklist](roadmap.md).
+
 ## Viaggio 0.3.0
 
 All travel test data was fictional. The [first ballot](jury.md) predates this revision.

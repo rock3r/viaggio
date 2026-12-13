@@ -176,7 +176,9 @@ fun RetroScreen(i: Int, j: Journey) {
                             SPACE -> Orbital(j, compact)
                         }
                         Page.Plan -> RetroPlan(i, j, short)
-                        Page.Flight -> {
+                        Page.Flight -> if (i == LINES && (short || LocalPaired.current)) {
+                            BoardingBoard(j, short)
+                        } else {
                             when (i) {
                                 GLOW -> GlowFlight(j, compact)
                                 POST -> PostFlight(j, compact)
@@ -233,8 +235,10 @@ private fun RetroHeader(i: Int) {
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RetroLogo(i)
-        Spacer(Modifier.width(8.dp))
+        if (i != LINES) {
+            RetroLogo(i)
+            Spacer(Modifier.width(8.dp))
+        }
         Text(
             if (i == POST) "VIAGGIO" else "Viaggio",
             fontFamily = if (i == SPACE) Faces.sans else Faces.human, fontWeight = FontWeight.Bold,
@@ -413,7 +417,7 @@ internal fun GateValue(
 }
 
 @Composable
-private fun FlightActions(i: Int, j: Journey) {
+internal fun FlightActions(i: Int, j: Journey) {
     val scheme = MaterialTheme.colorScheme
     val active = j.tracking
     val target = if (active) 1f else 0f
@@ -423,12 +427,13 @@ private fun FlightActions(i: Int, j: Journey) {
         val radius = if (i == GLOW) 28 else 6
         ActionBar(
             if (active) "Stop tracking" else "Track flight",
-            scheme.primary, scheme.onPrimary, j::toggleTracking, radius = radius,
+            if (i == LINES && j.changed) scheme.surfaceContainerHighest else scheme.primary,
+            if (i == LINES && j.changed) scheme.onSurface else scheme.onPrimary, j::toggleTracking, radius = radius,
             icon = if (active) Icons.Rounded.NotificationsOff else Icons.Rounded.Notifications
         )
         Row(
             Modifier.fillMaxWidth().drawBehind {
-                retroBands.forEachIndexed { index, color ->
+                if (i != LINES) retroBands.forEachIndexed { index, color ->
                     val x = size.width * index / 4
                     drawRect(color, Offset(x, 0f), Size(size.width * extent / 4, 3.dp.toPx()))
                 }

@@ -17,7 +17,7 @@ import java.time.ZoneId
 internal fun Stop.eventZone(place: ZoneId? = null): ZoneId = when (this) {
     baseTrip[0], outbound -> ZoneId.of("Europe/Rome")
     in baseTrip -> ZoneId.of("Asia/Tokyo")
-    else -> place ?: ZoneId.systemDefault()
+    else -> zoneId.takeIf { it.isNotBlank() }?.let(ZoneId::of) ?: place ?: ZoneId.systemDefault()
 }
 
 internal fun Stop.calendarIntent(place: ZoneId? = null): Intent {

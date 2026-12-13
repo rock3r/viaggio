@@ -21,6 +21,10 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
                 <data android:mimeType="text/html"/>
+                <data android:mimeType="text/calendar"/>
+                <data android:mimeType="application/ics"/>
+                <data android:mimeType="application/x-ical"/>
+                <data android:mimeType="message/rfc822"/>
             </intent-filter>
         </activity>
         <service android:name=".GateJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
@@ -32,6 +36,15 @@
                 <action android:name="android.app.appfunctions.AppFunctionService"/>
             </intent-filter>
         </service>
+        <receiver android:name=".PersonalWidget" android:label="@string/personal_widget_label" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                <action android:name="android.intent.action.LOCALE_CHANGED"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/personal_widget"/>
+        </receiver>
         <receiver android:name=".TripWidget" android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
