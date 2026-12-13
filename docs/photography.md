@@ -1,4 +1,17 @@
-# Two imaginary views of Tokyo
+# Destination artwork
+
+## Lisbon
+
+[Open the comparison](https://rock3r.github.io/viaggio/?prints=1) or read the [shared prompt](prints/brief.txt). Both outputs use the same text brief. The gallery presents the complete image above each Android crop. Try the in-app switcher on a trip named Lisbon or Lisboa.
+
+- [ImageGen](prints/lisbon-openai.webp) brings the tram and flowers forward.
+- [Google Nano Banana 3](prints/lisbon-nano-banana-3.jpg) uses model `gemini-nano-banana-3`. Its street and river occupy more of the frame.
+
+## Reykjavík and other destinations
+
+[Reykjavík on Android](screens/system/Iceland.webp) came from [Viaggio’s print service](../trips/README.md). The server uses FLUX.1 Schnell for new places. The app supplies its own place label. The original square included inaccurate lettering at the bottom, outside the wide crop. Treat these scenes as illustrations. A place name seeds the default offline landscape. The Android photo picker offers a local alternative that stays off the server.
+
+## Two imaginary views of Tokyo
 
 These black and white illustrations were created with the built-in image generation tool. They depict an imagined city and do not document real locations or people.
 

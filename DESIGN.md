@@ -20,9 +20,13 @@ Use Barlow Condensed for tall headings, Outfit for humanist labels, IBM Plex Mon
 
 ## From pocket to desk
 
-[MainActivity.kt](app/src/main/java/dev/viaggio/MainActivity.kt) puts Today, Itinerary and Share in a bar on compact widths and a rail from 600 dp. Navigation 3 chooses a list-detail scene when two panes fit. Today then sits beside the itinerary. Selecting a booking puts its details beside the list. The second pane omits redundant branding. A narrow or short window can change the order of information within the pane. In particular, short landscape windows condense Interchange’s masthead and the type studies can put the numbers first.
+[MainActivity.kt](app/src/main/java/dev/viaggio/MainActivity.kt) puts Today, Itinerary, Trips and Share in a bar on compact widths and a rail from 600 dp. Navigation 3 chooses a list-detail scene when two panes fit. Today then sits beside the itinerary. Selecting a booking puts its details beside the list. The second pane omits redundant branding. A narrow or short window can change the order of information within the pane. In particular, short landscape windows condense Interchange’s masthead and the type studies can put the numbers first.
 
 The palette button opens **Design studio**. The design is independent of trip state. Switching it keeps added bookings and the current gate. The home widget follows the chosen palette. Pressing the body opens NH 208 and the lower action switches clocks. Pinning depends on launcher support.
+
+## Personal trips
+
+A shared planner inherits the selected type, colours and shape family. This keeps dates, confirmation review and permissions in predictable positions. The Tokyo showcase retains its nine hand-authored covers. For another destination, Today uses a wide illustration, a legible title on the surface above it and the next day of upcoming bookings. The [print study](https://rock3r.github.io/viaggio/?prints=1) shows how the same illustration reads as a poster, a cropped header and a thumbnail.
 
 ## Interaction and motion
 

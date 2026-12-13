@@ -16,13 +16,14 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import kotlin.random.Random
 
 // Original travel posters, in a 400-unit coordinate space. No bitmaps or type in the art.
 @Composable
-internal fun TokyoSunset(modifier: Modifier = Modifier) {
+internal fun TokyoSunset(modifier: Modifier = Modifier, daybreak: () -> Float = { 0f }) {
     Canvas(modifier.fillMaxWidth().aspectRatio(400f / 226f).clipToBounds()) {
-        scale(size.width / 400f, size.height / 226f, Offset.Zero) { sunset() }
+        scale(size.width / 400f, size.height / 226f, Offset.Zero) { sunset(daybreak()) }
     }
 }
 
@@ -48,27 +49,30 @@ private fun DrawScope.poly(ink: Color, vararg points: Int) {
 private fun DrawScope.streak(ink: Color, x: Float, y: Float, w: Float, thickness: Float) =
     drawLine(ink, Offset(x, y), Offset(x + w, y), thickness, cap = StrokeCap.Round)
 
-private fun DrawScope.sunset() {
-    val sun = Color(0xffff5b32)
-    val coral = Color(0xffcd3c28)
-    val indigo = Color(0xff27404b)
-    val plum = Color(0xff462d34)
+private fun DrawScope.sunset(morning: Float) {
+    val sky = lerp(night, Color(0xff205570), morning)
+    if (morning > 0f) inkBox(sky, 0f, 0f, 400f, 200f)
+    val sun = lerp(Color(0xffff5b32), Color(0xffffdf7b), morning)
+    val coral = lerp(Color(0xffcd3c28), Color(0xffa4ded9), morning)
+    val indigo = lerp(Color(0xff27404b), Color(0xff297786), morning)
+    val plum = lerp(Color(0xff462d34), Color(0xff11445b), morning)
     val ash = Color(0xffe6c6a9)
+    val starlight = chalk.copy(alpha = 1f - morning)
     val rnd = Random(22)
     repeat(40) {
         val x = rnd.nextFloat() * 400
         val y = 10 + rnd.nextFloat() * 115
-        drawCircle(chalk, rnd.nextFloat() * .62f + .2f, Offset(x, y))
+        drawCircle(starlight, rnd.nextFloat() * .62f + .2f, Offset(x, y))
     }
     for ((x, y) in listOf(44 to 36, 155 to 12, 375 to 66)) {
-        poly(chalk, x, y - 5, x + 1, y - 1, x + 4, y, x + 1, y + 1, x, y + 5, x - 1, y + 1, x - 4, y, x - 1, y - 1)
+        poly(starlight, x, y - 5, x + 1, y - 1, x + 4, y, x + 1, y + 1, x, y + 5, x - 1, y + 1, x - 4, y, x - 1, y - 1)
     }
 
     // Split the descending sun into progressively narrower bands.
-    val disk = Offset(270f, 115f)
-    drawCircle(sun, 92f, disk)
+    val disk = Offset(270f + 32f * morning, 115f - 43f * morning)
+    drawCircle(sun, 92f - morning * 40f, disk)
     repeat(7) { n ->
-        inkBox(night, 175f, 96f + n * 9f, 190f, 1f + n * .86f)
+        inkBox(sky, 175f, 96f + n * 9f, 190f, 1f + n * .86f)
     }
     streak(coral, 308f, 78f, 112f, 4f)
     streak(coral, 345f, 73f, 38f, 2f)
@@ -77,21 +81,22 @@ private fun DrawScope.sunset() {
     streak(coral, 153f, 102f, 38f, 1f)
     streak(coral, 127f, 111f, 41f, 1f)
 
-    // Four solid contrails bend into an ascending jet.
+    // The ribbons stay attached to the tail as the jet changes pitch on approach.
+    val fly = morning * 39f
     val bands = listOf(lagoon, amber, persimmon, Color(0xffdd4332))
     bands.forEachIndexed { index, ink ->
         val s = index * 10f
         val p = Path().apply {
             moveTo(-12f, 79f + s)
-            cubicTo(106f, 79f + s, 119f, 80f + s, 213f, 31f + s * .14f)
-            lineTo(213f, 32.5f + s * .14f)
-            cubicTo(123f, 90f + s, 97f, 89f + s, -12f, 89f + s)
+            cubicTo(106f, 79f + s, 119f, 80f + s - fly, 213f, 31f + s * .14f + fly)
+            lineTo(213f, 32.5f + s * .14f + fly)
+            cubicTo(123f, 90f + s - fly, 97f, 89f + s, -12f, 89f + s)
             close()
         }
         drawPath(p, ink)
     }
-    translate(213f, 34f) {
-        rotate(-27f, Offset.Zero) {
+    translate(213f, 34f + fly) {
+        rotate(-27f + 43f * morning, Offset.Zero) {
             poly(chalk, 0, 0, -4, -10, 0, -10, 8, -4, 25, -5, 14, -25, 20, -25, 39, -5,
                 51, -5, 58, -2, 60, 0, 57, 2, 51, 4, 39, 4, 20, 24, 14, 24, 25, 4, 8, 3,
                 0, 9, -4, 9)
@@ -114,7 +119,7 @@ private fun DrawScope.sunset() {
         257, 165, 302, 151, 357, 151, 389, 135, 400, 137, 400, 216, 0, 216)
     streak(coral, 279f, 144f, 105f, 2f)
     streak(coral, 313f, 148f, 111f, 1f)
-    skyline(0, 400, 191, 23, Color(0xff723a33), 49)
+    skyline(0, 400, 191, 23, lerp(Color(0xff723a33), Color(0xff226376), morning), 49)
     skyline(0, 400, 202, 32, night, 23, lights = true)
     inkBox(night, 0f, 200f, 400f, 28f)
 
@@ -152,7 +157,7 @@ private fun DrawScope.sunset() {
         inkBox(night, 169f, 188f, 263f, 12f)
         streak(coral, 189f, 197f, 218f, 1.5f)
         repeat(5) { car ->
-            val start = 232f + car * 38f
+            val start = 232f + car * 38f - 52f * morning * morning
             inkBox(ash, start, 189f, 36f, 5f)
             repeat(8) { window -> inkBox(night, start + 2 + window * 4f, 190f, 2.4f, 2.4f) }
         }

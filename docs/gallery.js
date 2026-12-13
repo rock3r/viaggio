@@ -6,22 +6,37 @@ const families = [
   ['Retro', [9, 10, 8]]
 ]
 const designs = {
-  1: ['Hanami', '#f4d9d4', 'A pocket-sized guide. Press the yellow gate tile to show a companion where to meet.'],
-  3: ['Grove', '#d2e3c9', 'A crane leads into a departure sign. Tap the arrival airport to show the name in Japanese.'],
-  2: ['Firefly', '#d6dbe8', 'A clock among the stars. Tap the dial to switch from minutes left to the local boarding time.'],
-  6: ['Dispatch', '#cddaf6', 'A departure board in your hand. The blue gate number carries through to flight details.'],
-  7: ['Interval', '#eedec1', 'A split page built around the time you have left. Tap the number to see the boarding clock.'],
-  4: ['Aperture', '#d8e4ce', 'The city fills the screen. A lime arrow leads to the flight, where a tap compares arrival times.'],
-  9: ['Interchange', '#f6d29a', 'Follow the stripes. A yellow ring marks the flight on the same line that connects the trip.'],
-  10: ['Airpost', '#e7d4be', 'Paper, perforations and a sunset over Tokyo Bay. Each day becomes its own ticket.'],
-  8: ['Afterglow', '#f5cabb', 'A screen-printed skyline gives way to the route while boarding, gate and seat stay together.']
+  1: ['Hanami', '#f4d9d4', 'A wave from the lucky cat marks the minutes left. The yellow tile turns the gate into a sign you can show across the lounge.'],
+  3: ['Grove', '#d2e3c9', 'Show the airport and rail connection in Japanese with a tap. Watch the crane turn as the language changes.'],
+  2: ['Firefly', '#d6dbe8', 'How long can you stay here? Set your walk to the gate and watch the star mark when you need to leave.'],
+  6: ['Dispatch', '#cddaf6', 'Open the photograph to unfold a departure board. The large blue number keeps a gate change in view.'],
+  7: ['Interval', '#eedec1', 'Tap the countdown to trade minutes for a boarding time. The amber scale keeps your place as the numbers move.'],
+  4: ['Aperture', '#d8e4ce', 'Compare the time in Milan and Tokyo over a full-bleed city photograph. A date change marks the overnight crossing.'],
+  9: ['Interchange', '#f6d29a', 'Follow the stripes all the way to the train. Open Transfer for a bilingual sign you can show at Haneda.'],
+  10: ['Airpost', '#e7d4be', 'The ticket folds open into a pocket checklist. Stamp what you have packed and keep the rest for later.'],
+  8: ['Afterglow', '#f5cabb', 'Switch between departure and arrival. The skyline changes from sunset to morning as you cross into the next day.']
+}
+const moments = {
+  "1": "Meet at the gate",
+  "2": "Time the walk",
+  "3": "Translate the transfer",
+  "4": "Compare local times",
+  "6": "Unfold the board",
+  "7": "Switch the clock",
+  "8": "Watch the sunrise",
+  "9": "Find the train",
+  "10": "Stamp the checklist"
 }
 const views = [
   ['phone', 'Today', 'Today'], ['phone', 'Flight', 'Flight details'], ['phone', 'Changed', 'Gate change'],
   ['phone', 'Plan', 'Itinerary'], ['phone', 'Booking', 'Hotel'], ['phone', 'Add', 'Import email'],
   ['phone', 'Share', 'Share trip'], ['narrow', 'Today', '320 dp · 130% type'],
   ['narrow', 'Flight', '320 dp · Flight'], ['tablet', 'Today', 'Tablet · Today'], ['tablet', 'Plan', 'Tablet · Itinerary'],
-  ['phone', 'Manual', 'Enter manually'], ['widget', 'Change', 'Widget + Live Update']
+  ['phone', 'Manual', 'Enter manually'], ['widget', 'Change', 'Widget + Live Update'],
+  ['system','Trips','My trips'], ['system','Actions','Booking actions'], ['system','Cloud','Device sharing'], ['system','Planner','Personal itinerary'],
+  ['system','Cover','Lisbon · ImageGen on Android'], ['print','lisbon-openai.webp','Lisbon · ImageGen'],
+  ['print','lisbon-nano-banana-3.jpg','Lisbon · Nano Banana 3'], ['system','Banana','Lisbon · Nano Banana 3 on Android'],
+  ['system','Iceland','Reykjavík · FLUX on Android']
 ]
 
 const all = selector => [...document.querySelectorAll(selector)]
@@ -63,7 +78,7 @@ const signs = {
   8:'<circle cx="20" cy="20" r="17" fill="#ff5939"/><path d="M4 23h32M6 28h28M11 33h18" stroke="#ffcd5c" stroke-width="3"/>'
 }
 const sign = id => '<svg viewBox="0 0 40 40" aria-hidden="true">'+signs[id]+'</svg>'
-const sizes = Object.keys(icons).slice(-4)
+const sizes = [...Object.keys(icons).slice(-4),'encore']
 const scenes = [0,1,2,3,4,5,11,6,12,7,8,9,10]
 const movies = [
   ['Gate change','gate-change.mp4','Hanami, Dispatch and Interchange'],
@@ -77,18 +92,19 @@ const large=by('#large'), still=by('#still')
 const url = new URL(location.href)
 const param = key => Number(url.searchParams.get(key))
 let design=ids.includes(param('d')) ? param('d') : 1
-let layout=sizes.includes(url.searchParams.get('layout'))?url.searchParams.get('layout'):'portrait'
+let layout=sizes.includes(url.searchParams.get('layout'))?url.searchParams.get('layout'):'encore'
 let group=families[param('family')]?param('family'):0
-let scene=views[param('scene')]?param('scene'):0
+let scene=scenes.includes(param('scene'))?param('scene'):0
 let film=movies[param('film')]?param('film'):0
-let tab=url.searchParams.has('family')?'compare':url.searchParams.has('film')?'films':'design'
+let tab=url.searchParams.has('prints')?'prints':url.searchParams.has('family')?'compare':url.searchParams.has('film')?'films':'design'
 let zoom=null
-const cap = text => text[0].toUpperCase()+text.slice(1)
+const cap = text => text==='encore'?'Spotlight':text[0].toUpperCase()+text.slice(1)
 const clockText = t => Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-const screenSrc = (id, index) => 'screens/'+views[index][0]+'/'+id+'-'+views[index][1]+'.webp'
+const screenSrc = (id, index) => views[index][0]==='print'?'prints/'+views[index][1]:index>=13?'screens/system/'+views[index][1]+'.webp':'screens/'+views[index][0]+'/'+id+'-'+views[index][1]+'.webp'
 const nameOf = id => designs[id][0]
 const familyOf = id => families.findIndex((f,n)=>n && f[1].includes(id))
 const deviceName = key => key==='foldable'?'Expanded foldable':cap(key)
+for(const anchor of all('.board'))anchor.href=(location.protocol==='file:'?'https://rock3r.github.io/viaggio/flight/':'flight/index.html')+location.hash
 for(const anchor of all('.archive'))anchor.href='studio/index.html'+location.hash
 by('#home').href='index.html'+location.hash
 function button(label, action, container, html) {
@@ -119,18 +135,20 @@ function viewURL(includeTime=false, includeKey=true){
   if(tab==='design'){
     link.searchParams.set('d',design)
     link.searchParams.set('layout',layout)
-  }else if(tab==='films')link.searchParams.set('film',film)
+  }else if(tab==='prints')link.searchParams.set('prints','1')
+  else if(tab==='films')link.searchParams.set('film',film)
   else{
     link.searchParams.set('family',group)
     link.searchParams.set('scene',scene)
   }
+  if(tab==='prints'&&!zoom)return link.href
   if(zoom)link.searchParams.set('image',zoom.join('-'))
   else if(includeTime && tab!=='compare')link.searchParams.set('t',video.currentTime.toFixed(6))
   return link.href
 }
 function sync(){
   if(location.protocol!=='file:')history.replaceState(null,'',viewURL())
-  document.title=(tab==='design'?nameOf(design):tab==='films'?movies[film][0]:'Compare')+' · Viaggio'
+  document.title=(tab==='design'?nameOf(design):tab==='films'?movies[film][0]:tab==='prints'?'Prints':'Compare')+' · Viaggio'
 }
 function brand(id){
   const t=themes[id]
@@ -156,6 +174,7 @@ function drawDesign(){
   by('#title').textContent=nameOf(id)
   by('#title').style.setProperty('--size',id===9?'6.5vw':id===4?'6.9vw':'7.5vw')
   by('#story').textContent=designs[id][2]
+  by('#moment').textContent=moments[id]
   by('.art').innerHTML=illustration(id)
   by('#theme').textContent=t[9]
   by('#type').textContent=t[8]
@@ -194,19 +213,22 @@ function openShot(id,s){
   if(!ids.includes(id)||!views[s])return
   video.pause()
   zoom=[id,s]
-  by('#still strong').textContent=nameOf(id)+' · '+views[s][2]
+  by('#still strong').textContent=(s>=13?'Viaggio':nameOf(id))+' · '+views[s][2]
   const image=new Image()
   image.src=screenSrc(id,s)
   image.alt=by('#still strong').textContent
   by('#still .image').replaceChildren(image)
   by('#still a').href=image.src
-  by('#still a').download=nameOf(id)+'-'+views[s][0]+'-'+views[s][1]+'.webp'
+  by('#still a').download=s>=13?image.src.split('/').pop():nameOf(id)+'-'+views[s][0]+'-'+views[s][1]+'.webp'
   if(!still.open)still.showModal()
   sync()
 }
 function stepShot(dir){
   if(!zoom)return
   const [id,s]=zoom
+  if(s===18||s===19){openShot(id,s===18?19:18);return}
+  if(s>=17){const covers=[17,20,21];openShot(id,covers[(covers.indexOf(s)+dir+3)%3]);return}
+  if(s>=13){openShot(id,13+(s-13+dir+4)%4);return}
   if(tab==='compare'){
     const list=families[group][1]
     openShot(list[(list.indexOf(id)+dir+3)%3],s)
@@ -218,7 +240,7 @@ for(const dir of [-1,1]){
   by('.paging '+cls).onclick=()=>by('#stills').scrollBy({left:dir*by('#stills').clientWidth*.8,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 }
 still.onkeydown=e=>{if(e.key==='ArrowRight')stepShot(1);if(e.key==='ArrowLeft')stepShot(-1)}
-still.onclose=()=>{zoom=null;sync()}
+still.onclose=()=>{if(!still.open){zoom=null;sync()}}
 for (const d of all('dialog')){
   d.querySelector('.close').onclick=()=>d.close()
   d.addEventListener('click',event=>{
@@ -281,7 +303,8 @@ function loadFilm(t=0,resume=false){
   const tour=tab==='design'
   const path=tour?'motion/'+layout+'/'+design:movies[film][1].slice(0,-4)
   const label=tour?nameOf(design)+' · '+deviceName(layout):movies[film][0]
-  by('#stage').dataset.layout=layout
+  by('#stage').dataset.layout=layout==='encore'?'portrait':layout
+  by('#encore').setAttribute('aria-pressed',String(layout==='encore'))
   by('.screen').classList.toggle('single',!tour&&film>=2)
   video.setAttribute('aria-label',label)
   if(tour||film>=2)video.poster=path+'.webp'
@@ -291,7 +314,7 @@ function loadFilm(t=0,resume=false){
   video.playbackRate=rate
   by('#download').href=video.src
   by('#download').download='Viaggio-'+label+'.mp4'
-  const length=tour||!film?12:8.5
+  const length=tour?(layout==='encore'?8.5:12):!film?12:8.5
   seek.max=String(length)
   by('#quality').textContent=(tour?cap(layout)+' · ':'')+'60 fps · '+length+' s ⓘ'
   video.onloadedmetadata=()=>{
@@ -333,7 +356,7 @@ large.onclose=()=>{
   if(playing)video.play().catch(()=>{})
 }
 document.addEventListener('keydown',e=>{
-  if(tab==='compare'||document.querySelector('dialog[open]:not(#large)')||/INPUT|BUTTON|SELECT|TEXTAREA/.test(e.target.tagName))return
+  if(tab==='compare'||tab==='prints'||document.querySelector('dialog[open]:not(#large)')||/INPUT|BUTTON|SELECT|TEXTAREA/.test(e.target.tagName))return
   if(e.code==='Space'){e.preventDefault();play()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
     e.preventDefault();video.pause()
@@ -342,7 +365,7 @@ document.addEventListener('keydown',e=>{
 })
 function render(next,t=0,resume=false){
   tab=next
-  for(const section of ['design','compare','films'])by('#'+section).hidden=section!==tab
+  for(const section of ['design','compare','films','prints'])by('#'+section).hidden=section!==tab
   all('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(tab===b.dataset.tab)))
   brand(tab==='design'?design:1)
   if(tab==='design'){
@@ -356,16 +379,24 @@ function render(next,t=0,resume=false){
     loadFilm(t,resume)
   }else{
     video.pause()
-    compare()
+    if(tab==='compare')compare()
   }
   sync()
 }
 ids.forEach(id=>button(nameOf(id),()=>{if(design===id)return;design=id;render('design',video.currentTime,!video.paused)},'#lineup',sign(id)+'<span>'+nameOf(id)+'</span>'))
-sizes.forEach(key=>button(deviceName(key),()=>{
+by('#encore').onclick=()=>{
+  if(layout==='encore'){play();return}
+  layout='encore'
+  pressed('.devices button',-1)
+  loadFilm(0,true)
+  sync()
+}
+sizes.slice(0,4).forEach(key=>button(deviceName(key),()=>{
   if(layout===key)return
+  const start=layout==='encore'?0:video.currentTime
   layout=key
   pressed('.devices button',sizes.indexOf(layout))
-  loadFilm(video.currentTime,!video.paused)
+  loadFilm(start,!video.paused)
   sync()
 },'.devices',icon(key)+'<span>'+cap(key)+'</span>'))
 all('[data-tab]').forEach(b=>b.onclick=()=>{if(tab!==b.dataset.tab)render(b.dataset.tab)})
@@ -373,5 +404,11 @@ families.forEach(([label],i)=>button(label,()=>{group=i;compare();sync()},'#fami
 for(const i of scenes)by('#scene').add(new Option(views[i][2],String(i)))
 by('#scene').onchange=()=>{scene=Number(by('#scene').value);compare();sync()}
 movies.forEach(([label],i)=>button(label,()=>{film=i;render('films')},'#film-tabs'))
+for(const b of all('[data-print]'))b.onclick=()=>openShot(1,Number(b.dataset.print))
+for (const index of [13,14,15,16]) {
+  const title=views[index][2]
+  button(title,()=>openShot(design,index),'#system-shots','<img loading="lazy" src="'+screenSrc(design,index)+'" alt=""><span>'+title+'</span>')
+}
+by('#stage').append(player)
 render(tab,Math.min(param('t')||0,12))
 if(url.searchParams.has('image'))openShot(...url.searchParams.get('image').split('-').map(Number))

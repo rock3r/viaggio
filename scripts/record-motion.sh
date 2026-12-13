@@ -16,13 +16,15 @@ for layout in ${LAYOUTS:-portrait landscape foldable tablet}; do
   mkdir -p "$out/$layout"
   bridge shell "wm size $size; wm density $density; settings put global animator_duration_scale 1; settings put global window_animation_scale 0; settings put global transition_animation_scale 0"
   sleep 2
+  testclass=MotionCapture
+  if [[ ${SCENE:-tour} == encore ]]; then testclass=EncoreCapture; fi
   for id in ${DESIGNS:-9 1 6 3 2 7 4 10 8}; do
     spec=${SCENE:-tour}-$id
     folder="$out/$layout/$spec"
     if [[ -e "$folder/done" ]]; then continue; fi
     echo "$(date +%H:%M:%S)  $layout  $spec"
     mkdir -p "$folder"
-    bridge shell am instrument -w -e class dev.viaggio.MotionCapture -e film "$spec" dev.viaggio.test/androidx.test.runner.AndroidJUnitRunner > "$folder/log"
+    bridge shell am instrument -w -e class "dev.viaggio.$testclass" -e film "$spec" dev.viaggio.test/androidx.test.runner.AndroidJUnitRunner > "$folder/log"
     if ! grep -q 'OK (1 test)' "$folder/log"; then
       head -10 "$folder/log"
       continue

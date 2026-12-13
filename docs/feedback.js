@@ -4,17 +4,19 @@ const invited=/^[A-Za-z0-9_-]{32}$/.test(invitation||'')
 const drawer=by('#drawer'), sharing=by('#sharing')
 function targetNow(){
   if(zoom)return 's:'+zoom.join(':')
+  if(tab==='prints')return 'prints'
   if(tab==='compare')return 'c:'+group+':'+scene
   const frame=frameIndex()
   return (tab==='films'?'f:'+film:'d:'+design+':'+layout)+':'+frame
 }
 function describe(target){
+  if(target==='prints')return 'Lisbon · Both prints'
   if(typeof target!=='string')return ''
   const [kind,a,b,c]=target.split(':')
   const i=Number(a),s=Number(b)
   const time=f=>clockText(f/60)+' · '+String(f%60).padStart(2,'0')+'f'
   if(kind==='d'&&ids.includes(i)&&sizes.includes(b)&&Number.isInteger(+c)&&+c<=720)return nameOf(i)+' · '+cap(b)+' · '+time(+c)
-  if(kind==='s'&&ids.includes(i)&&views[s])return nameOf(i)+' · '+views[s][2]
+  if(kind==='s'&&ids.includes(i)&&views[s])return (s>=13?'Viaggio':nameOf(i))+' · '+views[s][2]
   if(kind==='f'&&movies[i]&&Number.isInteger(s)&&s<=720)return movies[i][0]+' · '+time(s)
   if(kind==='c'&&families[i]&&views[s])return families[i][0]+' · '+views[s][2]
   return ''
@@ -26,9 +28,14 @@ function follow(target){
   if(still.open)still.close()
   if(large.open)large.close()
   zoom=null
+  if(kind==='prints'){
+    render('prints')
+    by('#prints').scrollIntoView()
+    return
+  }
   if(kind==='s'){
     design=Number(a)
-    render('design')
+    render(Number(b)>=17?'prints':'design')
     openShot(design,Number(b))
   }else if(kind==='d'){
     design=Number(a)
@@ -42,6 +49,7 @@ function follow(target){
     scene=Number(b)
     render('compare')
   }
+  if(kind==='s'&&Number(b)>=17)return
   by(kind==='f'?'#cinema':kind==='c'?'#deck':'#stage').scrollIntoView({block:'center'})
 }
 function share(){

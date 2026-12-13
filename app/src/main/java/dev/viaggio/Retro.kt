@@ -4,14 +4,17 @@ package dev.viaggio
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -42,6 +46,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 internal val night = Color(0xff10100f)
 internal val chalk = Color(0xfffff2da)
@@ -264,9 +269,53 @@ private fun RetroLogo(i: Int) {
 }
 
 @Composable
+internal fun Modifier.retroPress(action: () -> Unit, label: String? = null): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val pressure by animateFloatAsState(
+        if (pressed) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "Press plate"
+    )
+    return graphicsLayer {
+        scaleX = 1f - .024f * pressure
+        scaleY = 1f - .045f * pressure
+    }.clickable(
+        interactionSource = source, indication = LocalIndication.current, role = Role.Button,
+        onClickLabel = label, onClick = action
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun RetroSheet(
+    title: String, onClose: () -> Unit,
+    content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit
+) {
+    val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
+    val scope = rememberCoroutineScope()
+    val dismiss: () -> Unit = {
+        scope.launch {
+            sheet.hide()
+            if (!sheet.isVisible) onClose()
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surface) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+            IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, "Close") }
+        }
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            content(dismiss)
+        }
+    }
+}
+
+@Composable
 internal fun ItineraryButton(j: Journey, modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = j::plan)
+        modifier.clip(RoundedCornerShape(8.dp)).retroPress(j::plan)
             .heightIn(min = 48.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -282,8 +331,8 @@ internal fun ActionBar(
     radius: Int = 6, icon: ImageVector = Icons.AutoMirrored.Rounded.ArrowForward
 ) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(radius.dp)).background(fill)
-            .clickable(role = Role.Button, onClick = action)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(radius.dp)).retroPress(action)
+            .background(fill, RoundedCornerShape(radius.dp))
             .heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

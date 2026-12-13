@@ -16,10 +16,10 @@ A personal alternative to TripIt with programmatic API access, MCP access for AI
 In a queue at the airport with one hand free, at home with a large screen, or on a train with unreliable connectivity (inferred). Calendar days and local time zones can change between stops.
 
 ## Capabilities and Constraints
-The first booking types are flight, hotel, parking and train. The product vision includes a backend and cross-device sharing. The exploration must exercise the same tasks across all visual systems. Where a live provider would be required, show simulated state honestly.
+The first booking types are flight, hotel, parking and train. The optional hosted backend supports time-limited test sessions. Personal trips work offline, with opt-in city, weather, illustration and flight lookups. The exploration must exercise the same tasks across all visual systems. Where a live provider would be required, show simulated state honestly.
 
 ## Evidence on Hand
-Original brief and three art directions. No user bookings, transport feeds, provider credentials or research data. All trips, statuses, codes and people in this prototype are fictional.
+The studio studies share one fictional Tokyo itinerary. Lisbon and Reykjavík exercise independent destination artwork. User-entered trips can use other places and dates. Only synthetic bookings were used in testing.
 
 ## Product Principles
 - Make the next action and its local time readable at a glance (inferred).

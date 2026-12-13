@@ -17,14 +17,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -147,7 +144,7 @@ fun TypeScreen(i: Int, j: Journey) {
                         }
                         Page.Plan -> e.Contents(j, compact = compactPlan)
                         Page.Flight -> e.FlightSheet(j, compact = compactFlight)
-                        Page.Add, Page.Booking, Page.Share -> Unit
+                        Page.Add, Page.Booking, Page.Share, Page.Trips -> Unit
                     }
                     Spacer(Modifier.height(20.dp))
                 }
@@ -196,17 +193,6 @@ internal fun Edition.Index(
 @Composable
 internal fun Edition.Rule(bold: Boolean = false) {
     HorizontalDivider(thickness = if (bold) 2.dp else 1.dp, color = if (bold) ink else faint)
-}
-
-@Composable
-internal fun Edition.Forward(diameter: Int = 44, fill: Color = accent) {
-    Box(
-        Modifier.size(diameter.dp)
-            .background(fill, if (this == Edition.Dispatch) RectangleShape else CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size((diameter * .59f).dp), paper)
-    }
 }
 
 @Composable

@@ -176,6 +176,7 @@ def comparison(layout, ids, name, count):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--frames", type=Path, default=ROOT / ".scratch/frames")
+    parser.add_argument("--encore", action="store_true", help="encode the nine signature interactions")
     parser.add_argument("--gestures", action="store_true", help="encode the three completed touch takes only")
     parser.add_argument("--touch-dir", type=Path, help="directory containing touch-* (defaults to frames/portrait)")
     parser.add_argument("--touch-10", type=Path, help="override the Airpost touch take with a separate capture")
@@ -184,6 +185,11 @@ def main():
     parser.add_argument("--verify", action="store_true", help="audit all existing frames and display timestamps")
     args = parser.parse_args()
     (ROOT / ".scratch").mkdir(exist_ok=True)
+    if args.encore:
+        for n in NAMES:
+            action = verify if args.verify else encode
+            action(args.frames / "portrait" / f"encore-{n}", OUT / "encore" / f"{n}.mp4", 510, SIZES["portrait"])
+        return
     if args.gestures:
         touch_dir = args.touch_dir or args.frames / "portrait"
         for n in TOUCH:

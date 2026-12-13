@@ -1,22 +1,31 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.viaggio
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.FlightLand
 import androidx.compose.material.icons.rounded.FlightTakeoff
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,8 +44,45 @@ internal fun Afterglow(j: Journey, compact: Boolean) {
     }
     Spacer(Modifier.height(6.dp))
     if (compact) CompactBoard(j)
-    TokyoSunset()
+    var landing by rememberSaveable { mutableStateOf(false) }
+    val morning by animateFloatAsState(
+        if (landing) 1f else 0f, MotionScheme.standard().defaultSpatialSpec(), label = "Morning over Haneda"
+    )
+    TokyoSunset(daybreak = { morning.coerceIn(0f, 1f) })
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(14.dp))
+                .background(chalk.copy(alpha = .065f)).selectableGroup().drawBehind {
+                    val w = size.width / 2
+                    val thickness = 3.dp.toPx()
+                    drawRect(
+                        androidx.compose.ui.graphics.lerp(persimmon, lagoon, morning.coerceIn(0f, 1f)),
+                        Offset(w * morning, size.height - thickness), Size(w, thickness)
+                    )
+                }.height(IntrinsicSize.Min)
+        ) {
+            @Composable
+            fun RowScope.phase(arrival: Boolean, label: String) {
+                val active = landing == arrival
+                val ink = if (!active) chalk else if (arrival) lagoon else persimmon
+                Row(
+                    Modifier.weight(1f).fillMaxHeight().selectable(active, role = Role.RadioButton) { landing = arrival }
+                        .heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(if (arrival) Icons.Rounded.FlightLand else Icons.Rounded.FlightTakeoff,
+                        null, Modifier.size(20.dp), tint = ink)
+                    Spacer(Modifier.width(6.dp))
+                    Column {
+                        Text(label, color = ink, style = MaterialTheme.typography.labelLarge)
+                        Text(if (arrival) "Tokyo · 19 May" else "Milan · 18 May",
+                            color = chalk, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            phase(false, "MXP 11:10")
+            phase(true, "HND 07:30 +1")
+        }
         if (!compact) {
             FlightStrip()
             HorizontalDivider()
@@ -185,7 +231,7 @@ internal fun PassingFacts(j: Journey, printed: Boolean, orbital: Boolean = false
         @Composable
         fun fact(label: String, value: String, extra: String, gate: Boolean = false) {
             Column {
-                Stamp(label, ink = tint, small = true)
+                Stamp(label, ink = tint, small = compact)
                 Spacer(Modifier.height(3.dp))
                 if (gate) GateValue(j, size, family, ink)
                 else Text(
@@ -276,7 +322,8 @@ internal fun Airpost(j: Journey, compact: Boolean) {
             Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Stamp("MILAN → TOKYO", Modifier.weight(1f))
+            AirpostChecklist(Modifier.weight(1f))
+            Spacer(Modifier.width(6.dp))
             ItineraryButton(j)
         }
     }

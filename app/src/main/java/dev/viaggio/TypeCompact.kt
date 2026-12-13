@@ -138,17 +138,18 @@ private fun Edition.CompactItinerary(j: Journey, short: Boolean) {
                 else -> 80.dp
             },
         )
-        when (this@CompactItinerary) {
-            Edition.Folio -> Box(frame) {
-                TypePhoto(R.drawable.t_fuji, Modifier.matchParentSize(), BiasAlignment(0f, -.34f))
-                Canvas(Modifier.matchParentSize()) {
-                    drawCircle(accent, size.height * .14f, Offset(size.width * .81f, size.height * .25f))
+        PhotoInsert(frame) {
+            when (this@CompactItinerary) {
+                Edition.Folio -> Box(Modifier.fillMaxSize()) {
+                    TypePhoto(R.drawable.t_fuji, Modifier.matchParentSize(), BiasAlignment(0f, -.34f))
+                    Canvas(Modifier.matchParentSize()) {
+                        drawCircle(accent, size.height * .14f, Offset(size.width * .81f, size.height * .25f))
+                    }
                 }
+                Edition.Dispatch -> Triptych(Modifier.fillMaxSize())
+                Edition.Aperture -> TypePhoto(R.drawable.t_street, Modifier.fillMaxSize(), BiasAlignment(0f, .52f))
+                Edition.Interval -> TypePhoto(R.drawable.t_street, frame, BiasAlignment(0f, .52f))
             }
-            Edition.Dispatch -> Triptych(frame)
-            Edition.Aperture, Edition.Interval -> TypePhoto(
-                R.drawable.t_street, frame, BiasAlignment(0f, .52f),
-            )
         }
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp),

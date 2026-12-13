@@ -53,7 +53,7 @@ fun Picker(model: TripModel, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Design studio", style = MaterialTheme.typography.headlineMedium)
-                Text("Tokyo  /  Demo trip", style = MaterialTheme.typography.bodyMedium)
+                Text(if (model.demo) "Tokyo  /  Demo trip" else model.destination, style = MaterialTheme.typography.bodyMedium)
             }
             IconButton(onClick = { close() }) { Icon(Icons.Rounded.Close, "Close") }
         }

@@ -9,9 +9,9 @@
 <meta name="description" content="A travel app imagined nine ways. Watch the Android walkthroughs, compare the designs and explore the artwork.">
 <meta property="og:image" content="https://rock3r.github.io/viaggio/winners.jpg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="gallery.css">
-<script src="gallery.js?v=3" defer></script>
-<script src="feedback.js?v=3" defer></script>
+<link rel="stylesheet" href="gallery.css?v=5">
+<script src="gallery.js?v=5" defer></script>
+<script src="feedback.js?v=5" defer></script>
 </head>
 <body>
 <header>
@@ -25,7 +25,8 @@
     <button data-tab="design">Designs</button>
     <button data-tab="compare">Compare</button>
     <button data-tab="films">Films</button>
-    <a class="archive" href="studio/">Archive</a>
+    <button data-tab="prints">Prints</button>
+    <a class="board" href="flight/">Trip control</a>
   </nav>
   <div class="actions">
     <button id="review" class="pill pale" hidden><span data-icon="chat"></span>Feedback <small id="count"></small></button>
@@ -40,7 +41,8 @@
       <div class="eyebrow"><span id="motif"></span><span id="family"></span></div>
       <h1 id="title"></h1>
       <p class="lead" id="story"></p>
-      <div class="devices" role="group" aria-label="Device layout"></div>
+      <button id="encore" class="pill" aria-pressed="false"><span data-icon="play"></span><span id="moment"></span></button>
+      <div class="devices" role="group" aria-label="Full trip walkthrough by device"></div>
       <div class="art" aria-hidden="true"></div>
     </div>
     <div id="stage"></div>
@@ -62,12 +64,52 @@
   <div id="film-tabs"></div>
   <div id="cinema"></div>
 </section>
+<section id="prints" hidden>
+  <div class="section-title">
+    <h1>Lisbon, twice.</h1>
+    <p>One yellow tram, two illustrators. Both models got <a href="prints/brief.txt">the same brief</a>. Open a print to see it full size, then use the arrows to switch.</p>
+  </div>
+  <div class="print-pair">
+    <button data-print="18">
+      <img src="prints/lisbon-openai.webp" loading="lazy" alt="A yellow tram climbing a sunlit street framed by bougainvillea">
+      <span>ImageGen</span><small>Open print ↗</small>
+    </button>
+    <button data-print="19">
+      <img src="prints/lisbon-nano-banana-3.jpg" loading="lazy" alt="A yellow tram on a steep hill with tiled houses, the bridge and river beyond">
+      <span>Nano Banana 3</span><small>Open print ↗</small>
+    </button>
+  </div>
+  <div class="pocket">
+    <div>
+      <h2>On the phone</h2>
+      <p>Which crop works best above a busy itinerary? Create a Lisbon trip in Viaggio, then tap the photo icon on Today to try both prints.</p>
+      <p>For another city, try <strong>Get destination print</strong>. The server draws the scene once and stores it for repeat visits. Reykjavík came from this service. You can also choose a photo that stays on your device.</p>
+      <a href="https://github.com/rock3r/viaggio/blob/main/docs/photography.md">About the artwork</a>
+    </div>
+    <div class="demo-strip" aria-label="Trip covers in Android">
+      <button data-print="17"><img loading="lazy" src="screens/system/Cover.webp" alt="Lisbon trip with ImageGen artwork">ImageGen</button>
+      <button data-print="20"><img loading="lazy" src="screens/system/Banana.webp" alt="Lisbon trip with Google artwork">Nano Banana 3</button>
+      <button data-print="21"><img loading="lazy" src="screens/system/Iceland.webp" alt="Reykjavík trip with FLUX artwork">Reykjavík · FLUX</button>
+    </div>
+  </div>
+</section>
+<section class="handoff">
+  <div>
+    <h2>Change the gate from here.</h2>
+    <p>Install Viaggio and open the Tokyo trip. Under <strong>Share → Share between devices</strong>, start sharing and copy the trip key. Turn on tracking in Flight details, then use Trip control to send a new gate to your phone.</p>
+    <div class="testlinks"><a class="board pill solid" href="flight/">Open Trip control</a>
+      <a class="pill pale" href="https://github.com/rock3r/viaggio/releases/latest/download/viaggio.apk">Get Android APK</a></div>
+    <p class="fine">Use fictional bookings. Shared trips expire after seven days. The trip key is separate from your gallery feedback link.</p>
+  </div>
+  <div class="demo-strip" id="system-shots" aria-label="Android system features"></div>
+</section>
 <section id="resources">
-  <div><small>MXP &nbsp; / &nbsp; HND &nbsp; &nbsp;·&nbsp; &nbsp; 18–26 MAY</small><h2>Nine ways to Tokyo.</h2><p>One fictional trip. Three design teams of AI agents. Twelve Android prototypes in Jetpack Compose, narrowed to nine by three AI reviewers.</p></div>
+  <div><small>MXP &nbsp; / &nbsp; HND &nbsp; &nbsp;·&nbsp; &nbsp; 18–26 MAY</small><h2>Nine ways to Tokyo.</h2><p>Three AI design teams built twelve approaches in Jetpack Compose. Three AI reviewers chose nine. Each has a signature interaction and four full walkthroughs. Explore all twelve in the Android app or start your own trip under Trips.</p></div>
   <div class="links">
     <a class="pill solid archive" href="studio/">Explore the archive</a>
-    <a class="pill pale" href="https://github.com/rock3r/viaggio/releases/latest/download/viaggio.apk">Get Android APK</a>
+    <a class="pill pale" href="https://github.com/rock3r/viaggio/tree/main/trips">API and MCP</a>
     <a href="https://github.com/rock3r/viaggio/blob/main/docs/jury.md">Jury notes</a>
+    <a href="https://github.com/rock3r/viaggio/blob/main/docs/data.md">Travel data guide</a>
     <a href="https://github.com/rock3r/viaggio/releases/latest/download/viaggio-gallery.zip">Offline gallery</a>
     <a href="https://github.com/rock3r/viaggio">Source</a>
   </div>

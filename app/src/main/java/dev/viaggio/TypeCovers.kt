@@ -104,7 +104,7 @@ internal fun ApertureCover(j: Journey) = with(Edition.Aperture) {
                     role = Role.Button, onClickLabel = "Open itinerary", onClick = j::plan,
                 ).padding(horizontal = margin),
             ) {
-                Spacer(Modifier.height(window))
+                PhotoInsert(Modifier.fillMaxWidth().height(window)) { /* The full cover is already behind us. */ }
                 Display("Tokyo", 158, Modifier.fillMaxWidth(), spacing = -.072f)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -129,7 +129,7 @@ internal fun ApertureCover(j: Journey) = with(Edition.Aperture) {
                 FlightLine(j)
                 Display("MXP → HND", 46, Modifier.padding(top = 5.dp))
             }
-            Forward(56)
+            DetailsAction()
         }
         Spacer(Modifier.height(20.dp))
         BoardingStrip(j)
@@ -169,7 +169,7 @@ internal fun FolioCover(j: Journey) = with(Edition.Folio) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Display("Milan to Tokyo", 43, Modifier.weight(1f), bold = false)
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(34.dp), accent)
+            DetailsAction()
         }
         Rule()
         Spacer(Modifier.height(14.dp))
@@ -181,18 +181,14 @@ internal fun FolioCover(j: Journey) = with(Edition.Folio) {
 @Composable
 internal fun Edition.FujiPrint() {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val width = maxWidth
-        TypePhoto(
-            R.drawable.t_fuji,
-            Modifier.fillMaxWidth().height((width * .53f).coerceIn(164.dp, 276.dp)),
-            alignment = BiasAlignment(0f, -.26f),
-        )
-        // A single spot ink over a monochrome landscape, like a print registration mark.
-        Canvas(Modifier.matchParentSize()) {
-            drawCircle(
-                color = accent, radius = size.minDimension * .14f,
-                center = Offset(size.width * .81f, size.height * .25f),
-            )
+        PhotoInsert(Modifier.fillMaxWidth().height((maxWidth * .53f).coerceIn(164.dp, 276.dp))) {
+            Box(Modifier.fillMaxSize()) {
+                TypePhoto(R.drawable.t_fuji, Modifier.matchParentSize(), BiasAlignment(0f, -.26f))
+                // A single spot ink over a monochrome landscape.
+                Canvas(Modifier.matchParentSize()) {
+                    drawCircle(accent, size.minDimension * .14f, Offset(size.width * .81f, size.height * .25f))
+                }
+            }
         }
     }
 }
@@ -209,7 +205,9 @@ internal fun DispatchCover(j: Journey) = with(Edition.Dispatch) {
         Rule(bold = true)
         Display("TOKYO", 183, Modifier.fillMaxWidth(), spacing = -.035f)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            Triptych(Modifier.fillMaxWidth().height((maxWidth * .32f).coerceIn(104.dp, 186.dp)))
+            PhotoInsert(Modifier.fillMaxWidth().height((maxWidth * .32f).coerceIn(104.dp, 186.dp))) {
+                Triptych(Modifier.fillMaxSize())
+            }
         }
         Row(
             Modifier.fillMaxWidth().heightIn(min = 50.dp),
@@ -257,9 +255,15 @@ internal fun Edition.GateBoard(j: Journey, compact: Boolean = false) {
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(gateWeight).padding(end = 14.dp, top = 10.dp, bottom = 10.dp)) {
-            Index(if (j.changed) "New gate" else "Gate", color = ink)
-            Typesetter(j.gate, gateChange = true) { Display(it, if (compact) 88 else 144, color = accent) }
+        val changed = j.changed
+        Column(
+            Modifier.weight(gateWeight).background(if (changed) accent else paper)
+                .padding(start = if (changed) 8.dp else 0.dp, end = if (changed) 6.dp else 14.dp, top = 10.dp, bottom = 10.dp),
+        ) {
+            Index(if (changed) "New gate" else "Gate", color = if (changed) paper else ink)
+            Typesetter(j.gate, gateChange = true) {
+                Display(it, if (compact) 88 else 144, color = if (changed) paper else accent)
+            }
         }
         Column(Modifier.weight(1f).padding(start = 15.dp, top = 10.dp, bottom = 10.dp)) {
             Index("Boarding", color = ink)
@@ -301,7 +305,10 @@ internal fun IntervalCover(j: Journey) = with(Edition.Interval) {
                 role = Role.Button, onClickLabel = "Open flight details", onClick = j::flight,
             ).padding(vertical = 12.dp),
         ) {
-            FlightLine(j)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FlightLine(j, Modifier.weight(1f))
+                Index("MXP T1 → HND", color = ink)
+            }
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -314,7 +321,7 @@ internal fun IntervalCover(j: Journey) = with(Edition.Interval) {
                     Index("Seat")
                     Display("14A", 54)
                 }
-                Forward(54)
+                DetailsAction()
             }
             ChangedNote(j)
         }
@@ -354,7 +361,7 @@ internal fun Edition.BoardingClock(modifier: Modifier = Modifier, compact: Boole
         }
         Typesetter(absolute, Modifier.fillMaxWidth()) { isTime ->
             Column(Modifier.fillMaxWidth()) {
-                Box(Modifier.fillMaxWidth().height(if (compact) 88.dp else 166.dp), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxWidth().height(if (compact) 76.dp else 144.dp), contentAlignment = Alignment.CenterStart) {
                     Display(
                         text = if (isTime) "10:25" else "42",
                         max = 192, modifier = Modifier.fillMaxWidth(), color = accent,
@@ -367,6 +374,19 @@ internal fun Edition.BoardingClock(modifier: Modifier = Modifier, compact: Boole
                 )
             }
         }
+        MinuteScale(absolute)
         Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+    }
+}
+
+@Composable
+private fun Edition.DetailsAction() {
+    Row(
+        Modifier.padding(start = 12.dp).background(accent, controlShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Details", fontWeight = FontWeight.Bold, color = paper, fontSize = 14.sp)
+        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.padding(start = 5.dp).size(18.dp), paper)
     }
 }

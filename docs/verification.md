@@ -1,8 +1,22 @@
-# Verification record · 12 December 2026
+# Verification record · 13 December 2026
+
+## Viaggio 0.3.0
+
+All travel test data was fictional. The [first ballot](jury.md) predates this revision.
+
+- The debug and minified showcase builds passed. All 11 JVM tests passed. Android lint found no errors and seven warnings. Six concern dependency versions, the backup declaration and widget layout. One suggests a preferences shortcut that discards the write result. The flight meter needs that result to avoid spending an unrecorded request. The Android UX motion detector scanned 31 Kotlin files and the manifest with no findings.
+- On an API 37 emulator, the core suite passed with normal animation and with animation scales at zero. The runner reports 20 cases, including five opt-in cases that skip without their flags. The core exercises all nine gate changes, stored city separation, flight parser fixtures, booking import and edit through recreation, local API and MCP, notification changes, widget actions, intent construction and OS registration. The APK signature and generated metadata for both AppFunctions were verified. The signed showcase build registered all three launcher shortcuts. Their actions opened My trips, Add booking and Flight.
+- A separate live run created a shared Tokyo session, checked that notes stayed off the service, changed the gate over HTTP and waited for the Android notification to show B18. Cleanup deleted the session. In a separate browser test on GitHub Pages, Trip control created a session, changed B12 to B18 and added a train. The session was then deleted. The [hosted tests](../scripts/check-trips.mjs) checked isolation and deletion with two additional temporary trips. Three local companion tests passed.
+- The [art service](../trips/README.md) passed six offline tests, including concurrent misses, quota enforcement and retry after interruption. One live generation attempt timed out. A successful Reykjavík render returned a 1,024 × 1,024 JPEG. The repeat request took 0.33 seconds and returned identical bytes. Android requested the cached print and redisplayed it after activity recreation. Two combined test runs timed out with the keyboard covering the action. The picker now clears focus on Done. After dismissing the keyboard and invoking the print action through Compose semantics, both cover tests passed together. The Lisbon picker switched from ImageGen to Google Nano Banana 3. See [the screen captures](https://rock3r.github.io/viaggio/?prints=1).
+- Each of 50 MP4 files passed a full presentation timestamp check. The 36 device tours and gate comparison have 720 frames each. The nine Spotlights, three gesture films and gesture comparison have 510 frames each. All 33,270 timestamps are spaced at 1/60 s. These renders use the Compose test clock. A device can still drop frames at playback.
+- Playwright exercised gallery tabs at 320, 390, 800, 1,024 and 1,440 CSS pixels with no page overflow. The Lisbon comparison supports keyboard switching, a share link for each print and feedback targets. The new targets were checked with a mock review response. The earlier real two-browser feedback test is recorded below. A gallery-only Impeccable exception keeps the bundled Fraunces face used by the app.
+- A live authenticated Aviationstack lookup, assistant invocation, calendar insertion and real airline alerts remain unverified. Only the Tokyo demo drives the widget and Live Update. Personal trips use manual refresh and a shared planner in each visual theme. See the [provider guide](data.md).
+
+## Original release · 12 December 2026
 
 The figures below describe tests on a development machine and an isolated API 37 Android emulator. All trip data was synthetic.
 
-## What ran
+### Original checks
 
 | Check | Result |
 |---|---|
@@ -25,7 +39,7 @@ The gallery contains eight phone scenes, two narrow scenes at 320 dp and 130% ty
 
 ### Motion capture
 
-The updated gallery contains 36 solo tours, three solo gestures and two comparisons. All nine finalists run through the same gate change, itinerary and hotel sequence in four emulator window sizes. The landscape and expanded foldable cases use resized windows on the emulator. They do not simulate hinge physics.
+The first 60 fps gallery had 36 solo tours, three solo gestures and two comparisons. The new gallery adds nine portrait Spotlights. All nine finalists run through the same gate change, itinerary and hotel sequence in four emulator window sizes. The landscape and expanded foldable cases use resized windows on the emulator. They do not simulate hinge physics.
 
 | Layout | Video pixels | Density |
 |---|---:|---:|
@@ -41,7 +55,10 @@ The recording script requires an isolated disposable emulator with both debug AP
 ```sh
 scripts/record-motion.sh
 LAYOUTS=portrait SCENE=touch DESIGNS="1 7 10" scripts/record-motion.sh
+LAYOUTS=portrait SCENE=encore scripts/record-motion.sh
 python3 scripts/encode-motion.py
+python3 scripts/encode-motion.py --encore
+python3 scripts/encode-motion.py --encore --verify
 python3 scripts/encode-motion.py --gestures
 python3 scripts/encode-motion.py --verify
 python3 scripts/encode-motion.py --gestures --verify

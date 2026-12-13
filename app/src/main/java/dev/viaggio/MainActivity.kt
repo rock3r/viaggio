@@ -40,6 +40,10 @@ import androidx.core.view.WindowCompat
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<TripModel>()
@@ -56,12 +60,34 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) model.launch(intent)
         setContent { Viaggio(model) }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                applicationContext.scheduleTracking()
+                while (isActive) {
+                    val key = model.keyFor("")
+                    if (model.tracking && key.isNotEmpty() && applicationContext.notificationsAllowed()) {
+                        try {
+                            val changed = applicationContext.fetchGate(key)
+                            if (key == model.keyFor("") && model.tracking &&
+                                (changed != model.changed || changed != tripPrefs.getBoolean("changed", false))) {
+                                model.update(changed = changed)
+                            }
+                        } catch (cancel: CancellationException) { throw cancel }
+                        catch (e: CloudFailure) {
+                            if (e.code == 404 && key == model.keyFor("")) model.pair("", "")
+                        } catch (_: Exception) { /* Keep the last gate while offline. */ }
+                    }
+                    delay(12_000)
+                }
+            }
+        }
     }
 }
 
 private val destinations = listOf(
     Triple(Page.Today, "Today", Icons.Rounded.FlightTakeoff),
     Triple(Page.Plan, "Itinerary", Icons.Rounded.CalendarMonth),
+    Triple(Page.Trips, "Trips", Icons.Rounded.Luggage),
     Triple(Page.Share, "Share", Icons.Rounded.Share)
 )
 val LocalEmbeddedPlan = staticCompositionLocalOf { false }
@@ -123,6 +149,7 @@ fun Viaggio(model: TripModel) {
             }
         }
         val wide = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(600)
+        val smallNav = !currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(360) && androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f
         val active = model.pages.last { page -> destinations.any { it.first == page } }
         CompositionLocalProvider(LocalStylePicker provides { choosing = true }) {
             NavigationSuiteScaffold(
@@ -137,7 +164,7 @@ fun Viaggio(model: TripModel) {
                             selected = active == page,
                             onClick = { model.go(page) },
                             icon = { Icon(icon, null) },
-                            label = { Text(name) }
+                            label = { Text(if (smallNav && page == Page.Plan) "Plan" else name) }
                         )
                     }
                 }
@@ -151,9 +178,11 @@ fun Viaggio(model: TripModel) {
                     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
                     val detailMotion = NavDisplay.transitionSpec {
-                        (slideInHorizontally(spatial) { it / 7 } + fadeIn(effects)) togetherWith fadeOut(effects)
+                        (slideInHorizontally(spatial) { minOf(it / 8, 112) } + fadeIn(effects)) togetherWith
+                            (slideOutHorizontally(spatial) { -minOf(it / 20, 42) } + fadeOut(effects))
                     } + NavDisplay.popTransitionSpec {
-                        fadeIn(effects) togetherWith (slideOutHorizontally(spatial) { it / 7 } + fadeOut(effects))
+                        (slideInHorizontally(spatial) { -minOf(it / 20, 42) } + fadeIn(effects)) togetherWith
+                            (slideOutHorizontally(spatial) { minOf(it / 8, 112) } + fadeOut(effects))
                     }
                     val transition: AnimatedContentTransitionScope<*>.() -> ContentTransform = {
                         fadeIn(effects) togetherWith fadeOut(effects)
@@ -170,7 +199,7 @@ fun Viaggio(model: TripModel) {
                                 Page.Today, Page.Plan -> ListDetailSceneStrategy.listPane(
                                     sceneKey = page,
                                     detailPlaceholder = {
-                                        val paired = if (page == Page.Today) Page.Plan else Page.Flight
+                                        val paired = if (page == Page.Today) Page.Plan else if (model.demo) Page.Flight else Page.Trips
                                         CompositionLocalProvider(
                                             LocalEmbeddedPlan provides (paired == Page.Plan),
                                             LocalCompanion provides (paired == Page.Plan)
@@ -179,7 +208,7 @@ fun Viaggio(model: TripModel) {
                                         }
                                     }
                                 )
-                                Page.Share -> emptyMap()
+                                Page.Share, Page.Trips -> emptyMap()
                                 else -> ListDetailSceneStrategy.detailPane(sceneKey = active) + detailMotion
                             }
                             NavEntry(page, metadata = metadata) {
@@ -205,14 +234,14 @@ private fun Pane(
     val narrow = !currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(360)
     val heading = when (page) {
         Page.Flight -> if (narrow) "Flight" else "Flight details"
-        Page.Add -> if (narrow) "Booking" else if (model.incoming.isBlank()) "Add booking" else "Review booking"
+        Page.Add -> if (model.editing != null) "Edit booking" else if (narrow) "Booking" else if (model.incoming.isBlank()) "Add booking" else "Review booking"
         Page.Booking -> model.selected?.kind
         else -> null
     }
     Column(Modifier.fillMaxSize()) {
         if (heading != null) {
             TopAppBar(
-                title = { Text(heading) },
+                title = { Text(heading, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 windowInsets = WindowInsets(0),
                 navigationIcon = {
                     if (!placeholder) IconButton(onClick = model::back) {
@@ -225,16 +254,18 @@ private fun Pane(
                     }) {
                         Icon(Icons.Rounded.Share, if (page == Page.Flight) "Share flight" else "Share booking")
                     }
-                    if (!placeholder) StyleButton()
+                    if (page == Page.Add) StyleButton()
+                    else BookingTools(if (page == Page.Flight) outbound else model.selected, model, message)
                 }
             )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (page) {
+                Page.Trips -> MyTrips(model)
                 Page.Add -> AddBooking(model, message)
                 Page.Share -> ShareTrip(model, message)
                 Page.Booking -> Booking(model)
-                else -> Cover(model.style, journey)
+                else -> if (model.demo) Cover(model.style, journey) else PersonalAgenda(journey, model)
             }
         }
     }

@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TripTest {
+    @Test fun personalTripsSupportDatesBeyondTokyo() {
+        for (date in listOf("4 October 2028", "Oct 4, 2028", "2028-10-04", "4 Oct 2028")) {
+            val result = extractBooking("Train confirmation\nNaples to Rome\n$date, 3:21 PM", custom = true)
+            assertEquals(Stop("Train", "Naples to Rome", "2028-10-04", "15:21", ""), result)
+            assertTrue(result.valid)
+            assertTrue(itinerary(listOf(result), false, false, "Italy").startsWith("Italy"))
+        }
+        assertFalse(extractBooking("Parking\n2027-02-29 12:45", true).valid)
+        assertTrue(extractBooking("Parking\n2028-02-29 12:45", true).valid)
+        assertFalse(extractBooking("Hotel\n2028-04-31 16:52", true).valid)
+        assertFalse(extractBooking("Hotel\n2028-05-01 16:52\n", false).valid)
+    }
+
     @Test fun importReviewsTheFourBookingKinds() {
         for (kind in kinds) {
             val draft = extractBooking("$kind confirmation\nTest booking\nMay 21 2027, 8:09 PM")

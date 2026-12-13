@@ -25,8 +25,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.cos
@@ -91,12 +95,17 @@ private fun LocalClocks(tokyo: Boolean, selectCity: (Boolean) -> Unit) {
                 translate(200f, 118f) { globe() }
             }
         }
-        // Keep the map static. Only the two target rings respond to clock selection.
+        // Keep coastlines and graticules static. A time signal follows the centre of the printed arc.
         Canvas(Modifier.matchParentSize()) {
             scale(size.width / 400f, size.height / 237f, Offset.Zero) {
                 translate(200f, 118f) {
-                    marker(milan, 1f - city)
-                    marker(tokyoCity, city)
+                    val t = city.coerceIn(0f, 1f)
+                    val a = 1f - t
+                    val signal = milan * (a * a) + Offset(-8f, -123f) * (2 * a * t) + tokyoCity * (t * t)
+                    drawCircle(midnightSea, 5f, signal)
+                    drawCircle(chalk, 3f, signal)
+                    marker(milan, a)
+                    marker(tokyoCity, t)
                 }
             }
         }
@@ -128,6 +137,18 @@ private fun LocalClocks(tokyo: Boolean, selectCity: (Boolean) -> Unit) {
         }
         clock("MILAN NOW", "09:43", !tokyo) { selectCity(false) }
         clock("TOKYO NOW", "16:43", tokyo) { selectCity(true) }
+    }
+    // Both endpoints use the selected zone. The boarding facts below stay airport-local.
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Stamp(if (tokyo) "FLIGHT IN TOKYO TIME  /  JST" else "FLIGHT IN MILAN TIME  /  CEST", ink = orbit)
+        Text(
+            if (tokyo) "18 May 18:10  →  19 May 07:30" else "18 May 11:10  →  19 May 00:30",
+            fontFamily = Faces.mono, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
 

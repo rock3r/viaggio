@@ -130,6 +130,11 @@ class TripWidget : AppWidgetProvider() {
 @RequiresApi(36)
 @AppFunctionServiceEntryPoint(serviceName = "ViaggioFunctions", appFunctionXmlFileName = "viaggio_functions")
 abstract class TripFunctions : AppFunctionService() {
+    /** Lists the Tokyo trip including added bookings, without private notes. */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    fun tokyoItinerary(): String = itinerary((baseTrip + additions()).sortedWith(stopOrder),
+        tripPrefs.getBoolean("changed", false), false)
+
     /** Returns the next flight and boarding gate for the fictional Tokyo trip. */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     fun nextFlight(): String {

@@ -5,8 +5,11 @@
 
 package dev.viaggio
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -41,10 +44,12 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontFamily
@@ -203,7 +208,7 @@ private fun DrawScope.droplet(pressure: Float): Path {
     val r = minOf(size.height / 2f, size.width / 5f, 29.dp.toPx())
     val d = size.width - 2 * r
     val p = pressure.coerceIn(0f, 1f)
-    val notch = r * (.62f - .57f * p)
+    val notch = r * (.65f - .64f * p)
     val h = size.height
     val w = size.width
     return Path().apply {
@@ -237,15 +242,20 @@ private fun Garden.Melt(
         if (pressed) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(), label = "Join action and arrow"
     )
-    val animatedFill = animateColorAsState(
-        fill, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(), label = "Tracking status"
+    val confirmation = animateFloatAsState(
+        if (selected == true) 1f else 0f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "Mark tracking toggle"
     )
     Row(
         modifier.fillMaxWidth().heightIn(min = 58.dp)
             .drawWithContent {
                 val contour = droplet(squish.value)
-                drawPath(contour, animatedFill.value)
+                // Change the foreground and background together to preserve contrast.
+                drawPath(contour, fill)
                 clipPath(contour) {
+                    val t = squish.value.coerceIn(0f, 1f)
+                    drawCircle(text.copy(alpha = .09f * t), 28.dp.toPx(),
+                        Offset(size.width - (29 + 20 * t).dp.toPx(), center.y))
                     this@drawWithContent.drawContent()
                     if (focused) drawPath(contour, text, style = Stroke(width = 5.dp.toPx()))
                 }
@@ -259,7 +269,10 @@ private fun Garden.Melt(
             text, align = TextAlign.Center)
         Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(25.dp).graphicsLayer {
-                translationX = -4.dp.toPx() * squish.value
+                translationX = -12.dp.toPx() * squish.value
+                val joined = confirmation.value.coerceIn(0f, 1f)
+                scaleX = 1f + .15f * sin(joined * PI.toFloat())
+                scaleY = scaleX
                 rotationZ = squish.value * -22f
             }, tint = text)
         }
@@ -268,17 +281,30 @@ private fun Garden.Melt(
 
 @Composable
 private fun Garden.GateNotice(j: Journey) {
-    if (j.changed) {
+    val companion = LocalCompanion.current
+    val notice: @Composable () -> Unit = {
         Row(
             Modifier.fillMaxWidth().background(pop, RoundedCornerShape(16.dp))
-                .semantics { liveRegion = LiveRegionMode.Polite }.padding(12.dp),
+                .semantics(mergeDescendants = true) {
+                    if (!companion) liveRegion = LiveRegionMode.Polite
+                }.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Rounded.Campaign, null, tint = onPop)
             Spacer(Modifier.width(8.dp))
             Label("Gate changed from B12 to ${j.gate}", 15, color = onPop)
         }
-        Spacer(Modifier.height(8.dp))
+    }
+    if (companion) {
+        if (j.changed) notice()
+    } else {
+        AnimatedVisibility(
+            visible = j.changed,
+            enter = expandVertically(
+                animationSpec = MotionScheme.standard().fastSpatialSpec(), expandFrom = Alignment.Top
+            ) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+            exit = ExitTransition.None
+        ) { notice() }
     }
 }
 
@@ -354,6 +380,8 @@ private fun Garden.PlanLink(j: Journey) {
 
 @Composable
 private fun Tidepool(j: Journey) = with(Garden.Tide) {
+    var times by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
     Column(Modifier.padding(horizontal = 16.dp)) {
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(40.dp, 40.dp, 8.dp, 8.dp))
@@ -365,7 +393,7 @@ private fun Tidepool(j: Journey) = with(Garden.Tide) {
                         .clip(RoundedCornerShape(topStart = 60.dp, bottomStart = 60.dp)),
                     contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd)
             } else {
-                Art(Modifier.fillMaxWidth().aspectRatio(380f / 256))
+                PassingTrain(Modifier.fillMaxWidth().aspectRatio(380f / 256), times)
             }
             Column(Modifier.fillMaxWidth(.47f).padding(start = 18.dp, top = 18.dp)) {
                 Label("Tokyo", LocalMeasure.current * .126f, color = ink, font = display,
@@ -381,7 +409,10 @@ private fun Tidepool(j: Journey) = with(Garden.Tide) {
             verticalArrangement = Arrangement.spacedBy(if (small) 7.dp else 10.dp)
         ) {
             FlightStatus(j, onButton)
-            RouteSwitch()
+            RouteSwitch(times) {
+                times = !times
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }
             GateNotice(j)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 val valueSize = if (small) 19 else 23
@@ -402,29 +433,47 @@ private fun Tidepool(j: Journey) = with(Garden.Tide) {
 
 // Switch the same strip between place codes and local times. Leave the boarding time in view.
 @Composable
-private fun Garden.RouteSwitch() {
-    var times by rememberSaveable { mutableStateOf(false) }
-    val size = min(45f, LocalMeasure.current * .109f)
-    val spec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+private fun Garden.RouteSwitch(times: Boolean, change: () -> Unit) {
+    // Reserve the same two lines in either mode, even at the compact breakpoint.
+    val size = min(43f, LocalMeasure.current * .098f)
+    val flip = animateFloatAsState(if (times) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(), label = "Move between cities and dates")
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(16.dp))
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(16.dp))
+            .pointerHoverIcon(PointerIcon.Hand)
             .clickable(
                 role = Role.Button,
-                onClickLabel = if (times) "Show airports" else "Show local departure and arrival times"
-            ) { times = !times },
+                onClickLabel = if (times) "Show airports" else "Show local departure and arrival times",
+                onClick = change
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Crossfade(times, Modifier.weight(1f), spec, label = "Origin") { show ->
-            Label(if (show) "11:10" else "MXP", if (show) size * .82f else size,
-                color = onButton, tracking = -1.3f)
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.SwapHoriz, null, tint = tint)
-            Label(if (times) "Airports" else "Times", 12, color = tint)
-        }
-        Crossfade(times, Modifier.weight(1f), spec, label = "Destination") { show ->
-            Label(if (show) "07:30⁺¹" else "HND", if (show) size * .7f else size,
-                Modifier.fillMaxWidth(), color = onButton, tracking = -1.3f, align = TextAlign.End)
+        for (arrival in listOf(false, true)) {
+            if (arrival) {
+                Column(Modifier.width(68.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Rounded.SwapHoriz, null, Modifier.graphicsLayer {
+                        rotationZ = 180f * flip.value
+                    }, tint = tint)
+                    Label(if (times) "Airports" else "Times", if (small) 11 else 13, color = tint)
+                }
+            }
+            Crossfade(times,
+                Modifier.weight(1f), MaterialTheme.motionScheme.fastEffectsSpec(), label = "Airport local clock"
+            ) { show ->
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = if (arrival) Alignment.End else Alignment.Start
+                ) {
+                    val place = if (arrival) "HND" else "MXP"
+                    val time = if (arrival) "07:30" else "11:10"
+                    Label(if (show) time else place, size, color = onButton, tracking = -1.3f)
+                    Label(
+                        if (show) if (arrival) "19 May" else "18 May"
+                        else if (arrival) "Tokyo" else "Milan",
+                        14, color = onButton, bold = false
+                    )
+                }
+            }
         }
     }
 }
@@ -432,6 +481,12 @@ private fun Garden.RouteSwitch() {
 @Composable
 private fun Hanami(j: Journey) = with(Garden.Petal) {
     var showGate by rememberSaveable { mutableStateOf(false) }
+    var countdown by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val changeClock = {
+        countdown = !countdown
+        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1.05f).padding(start = 5.dp)) {
@@ -439,107 +494,183 @@ private fun Hanami(j: Journey) = with(Garden.Petal) {
                     modifier = Modifier.semantics { heading() })
                 Label("18–26 May 2027", if (small) 13 else 16, Modifier.padding(start = 3.dp, top = 4.dp))
             }
-            Art(Modifier.weight(1f).aspectRatio(1f))
+            LuckyCat(
+                Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(34.dp))
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .semantics { contentDescription = "Lucky cat" }
+                    .clickable(role = Role.Button, onClickLabel = "Switch boarding clock", onClick = changeClock),
+                cue = if (countdown) 1 else 0
+            )
         }
         Spacer(Modifier.height(10.dp))
-        GateNotice(j)
         Column(
             Modifier.fillMaxWidth().background(button, RoundedCornerShape(32.dp, 32.dp, 8.dp, 8.dp))
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = if (small) 12.dp else 16.dp)
         ) {
             FlightStatus(j, onButton)
             Spacer(Modifier.height(6.dp))
             Route(onButton)
-        }
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf("Boarding" to "10:25", "Gate" to j.gate).forEachIndexed { n, (name, value) ->
-                val shape = if (n == 0) RoundedCornerShape(8.dp, 8.dp, 8.dp, 48.dp)
-                    else RoundedCornerShape(8.dp, 8.dp, 48.dp, 8.dp)
-                Column(
-                    Modifier.weight(if (n == 0) 1.22f else 1f)
-                        .clip(shape).background(if (n == 0) tint else pop)
-                        .then(if (n == 1) Modifier.clickable(
-                            role = Role.Button, onClickLabel = "Enlarge gate"
-                        ) { showGate = true } else Modifier)
-                        .padding(vertical = if (small) 12.dp else 17.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Label(name, 15)
-                        if (n == 1) Icon(Icons.Rounded.OpenInFull, null,
-                            Modifier.padding(start = 5.dp).size(16.dp))
-                    }
-                    Label(value, (LocalMeasure.current * .1f).coerceAtMost(46f),
-                        font = Faces.human, tracking = -1.2f)
+            if (!small) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Label("Milan · T1", 15, color = onButton, bold = false)
+                    Label("Tokyo Haneda", 15, color = onButton, bold = false)
                 }
             }
         }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            val valueSize = (LocalMeasure.current * .106f).coerceAtMost(48f)
+            val pad = if (small) 12.dp else 17.dp
+            Column(
+                Modifier.weight(1.22f).clip(RoundedCornerShape(8.dp, 8.dp, 8.dp, 48.dp)).background(tint)
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = if (countdown) "Show boarding time" else "Show minutes until boarding",
+                        onClick = changeClock
+                    ).padding(vertical = pad),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label(if (countdown) "Boards in" else "Boarding", 15)
+                    Icon(Icons.Rounded.SwapHoriz, null, Modifier.padding(start = 5.dp).size(18.dp))
+                }
+                Crossfade(countdown, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "Boarding in minutes") { relative ->
+                    Label(if (relative) "42 min" else "10:25", valueSize,
+                        Modifier.fillMaxWidth(), font = Faces.human, tracking = -1.2f, align = TextAlign.Center)
+                }
+            }
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(8.dp, 8.dp, 48.dp, 8.dp)).background(pop)
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .clickable(role = Role.Button, onClickLabel = "Enlarge gate") {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        showGate = true
+                    }.padding(vertical = pad),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label(if (j.changed) "New gate" else "Gate", if (small && j.changed) 13 else 15)
+                    Icon(Icons.Rounded.OpenInFull, null, Modifier.padding(start = 5.dp).size(16.dp))
+                }
+                Label(j.gate, valueSize, font = Faces.human, tracking = -1.2f)
+            }
+        }
         Spacer(Modifier.height(13.dp))
+        GateNotice(j)
+        if (j.changed) Spacer(Modifier.height(8.dp))
         Melt("Flight details", j::flight)
         Spacer(Modifier.height(16.dp))
         PlanLink(j)
     }
-    if (showGate) {
-        val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-        val scope = rememberCoroutineScope()
-        ModalBottomSheet(onDismissRequest = { showGate = false }, sheetState = sheet) {
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+    if (showGate) GateSign(j) { showGate = false }
+}
+
+// A display to hold up across the lounge. The passenger's seat never appears on it.
+@Composable
+private fun Garden.GateSign(j: Journey, close: () -> Unit) {
+    val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest = close, sheetState = sheet, containerColor = pop, contentColor = ink) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                Modifier.fillMaxWidth().background(paper, RoundedCornerShape(28.dp)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Art(Modifier.size(112.dp))
-                Label("Terminal 1  ·  Gate", 20)
-                Label(j.gate, min(135f, LocalMeasure.current * .33f), font = Faces.human)
-                Label("NH 208  ·  Tokyo", 20)
-                Label("Boards at 10:25  ·  Seat 14A", 16, bold = false)
-                Spacer(Modifier.height(24.dp))
-                Melt("Close", {
-                    scope.launch {
-                        sheet.hide()
-                        if (!sheet.isVisible) showGate = false
-                    }
-                }, icon = Icons.Rounded.Close)
+                LuckyCat(Modifier.size(if (small) 68.dp else 86.dp), cue = 1, greet = true)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Label("NH 208  ·  Tokyo", if (small) 18 else 24, font = Faces.human)
+                    Label("Boards at 10:25", 16, bold = false)
+                }
             }
+            Spacer(Modifier.height(22.dp))
+            Label("MXP Terminal 1", 18)
+            Label(if (j.changed) "Meet at the new gate" else "Meet at gate", if (small) 22 else 30,
+                font = display, align = TextAlign.Center)
+            Label(j.gate, min(164f, LocalMeasure.current * .39f),
+                Modifier.semantics { heading() }, font = Faces.human, tracking = -4f)
+            Spacer(Modifier.height(20.dp))
+            Melt("Close", {
+                scope.launch {
+                    sheet.hide()
+                    if (!sheet.isVisible) close()
+                }
+            }, icon = Icons.Rounded.Close)
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
-private fun Garden.NightDial() {
+private fun Garden.NightDial(walk: Int) {
     var localTime by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val reserve = animateFloatAsState(
+        targetValue = walk * 6f,
+        animationSpec = MotionScheme.standard().fastSpatialSpec(), label = "Minutes set aside for walking"
+    )
     // At 09:43, 18 out of the last 60 minutes to boarding have elapsed.
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(380f / 252)
         .clickable(
             role = Role.Button,
             onClickLabel = if (localTime) "Show time left" else "Show boarding time"
-        ) { localTime = !localTime }) {
+        ) {
+            localTime = !localTime
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }) {
         Art(Modifier.matchParentSize())
         Canvas(Modifier.matchParentSize()) {
             val unit = size.width / 380f
             val radius = 119.5f * unit
-            drawArc(button, -90f, 108f, false, center - Offset(radius, radius),
-                androidx.compose.ui.geometry.Size(radius * 2, radius * 2),
-                style = Stroke(width = 5f * unit, cap = StrokeCap.Round))
+            val bounds = center - Offset(radius, radius)
+            val dialSize = androidx.compose.ui.geometry.Size(radius * 2, radius * 2)
+            val track = Stroke(width = 5f * unit, cap = StrokeCap.Round)
+            drawArc(button, -90f, 108f, false, bounds, dialSize, style = track)
+            val arc = reserve.value.coerceIn(0f, 210f)
+            drawArc(pop, -90f, -arc, false, bounds, dialSize, style = track)
+            val point = Math.toRadians(-90.0 - arc)
+            val leave = center + Offset(cos(point).toFloat() * radius, sin(point).toFloat() * radius)
+            drawCircle(paper, unit * 10, leave)
+            rotate(-arc, leave) {
+                drawPath(Path().apply {
+                    val x = leave.x
+                    val y = leave.y
+                    val a = 12f * unit
+                    moveTo(x, y - a)
+                    quadraticTo(x, y, x + a, y)
+                    quadraticTo(x, y, x, y + a)
+                    quadraticTo(x, y, x - a, y)
+                    quadraticTo(x, y, x, y - a)
+                    close()
+                }, pop)
+            }
             val theta = Math.toRadians(18.0)
             drawCircle(button, 9f * unit, center + Offset(
                 cos(theta).toFloat() * radius, sin(theta).toFloat() * radius))
         }
         // Keep both faces inside the empty sky, independent of the pane's outer gutters.
         val unit = maxWidth.value / (380f * LocalDensity.current.fontScale)
-        Box(
-            Modifier.fillMaxWidth().fillMaxHeight(.72f),
-            contentAlignment = Alignment.Center
-        ) {
-            Crossfade(localTime, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                label = "Boarding clock") { clock ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Label(if (clock) "10:25" else "42", (if (clock) 41f else 55f) * unit,
-                        color = button, font = display, tracking = -1.6f)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Label(if (clock) "Milan time" else "min to board", max(10f, 14f * unit))
-                        Icon(Icons.Rounded.SwapHoriz, null, Modifier.padding(start = 3.dp).size(15.dp), tint = pop)
-                    }
+        // The wider clock starts below the crescent. Centre each face independently
+        // so neither moves when its shorter counterpart leaves the crossfade.
+        val clockInset = maxWidth * .025f
+        Crossfade(localTime, Modifier.fillMaxWidth().fillMaxHeight(.72f),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "Boarding clock") { clock ->
+            Column(
+                Modifier.fillMaxSize().offset(y = if (clock) clockInset else 0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Label(if (clock) "10:25" else "42", (if (clock) 38f else 55f) * unit,
+                    color = button, font = display, tracking = -1.6f)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label(if (clock) "Milan time" else if (small) "min left" else "min to board",
+                        max(11f, 14f * unit))
+                    Icon(Icons.Rounded.SwapHoriz, null, Modifier.padding(start = 3.dp).size(15.dp), tint = pop)
                 }
             }
         }
@@ -548,6 +679,8 @@ private fun Garden.NightDial() {
 
 @Composable
 private fun Firefly(j: Journey) = with(Garden.Night) {
+    var walk by rememberSaveable { mutableIntStateOf(10) }
+    val haptic = LocalHapticFeedback.current
     val gap = if (small) 6.dp else 12.dp
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
         Row(
@@ -558,7 +691,7 @@ private fun Firefly(j: Journey) = with(Garden.Night) {
                 Modifier.weight(1f).semantics { heading() }, font = display, tracking = -1.4f)
             Label("18–26 May", 14, color = pop)
         }
-        NightDial()
+        NightDial(walk)
         Column(
             Modifier.background(quiet, RoundedCornerShape(32.dp))
                 .padding(horizontal = 18.dp, vertical = if (small) 10.dp else 18.dp),
@@ -569,14 +702,41 @@ private fun Firefly(j: Journey) = with(Garden.Night) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Label("MXP → HND", if (small) 18 else 24, font = display)
-                    Label("Boards 10:25", 15, bold = false)
+                    Label("T1  ·  Boards 10:25", if (small) 14 else 15, bold = false)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Label("Gate", 13, color = pop)
-                    Label(j.gate, 26, color = pop, font = display)
+                    Label(j.gate, if (small) 27 else 32, color = pop, font = display)
                 }
             }
             Melt("Flight details", j::flight)
+        }
+        // The mint arc consumes the final part of the hour. The simulated boarding clock
+        // never moves, so an input changes just the personal time budget.
+        val leave = java.time.LocalTime.of(10, 25).minusMinutes(walk.toLong())
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                enabled = walk > 5, onClick = {
+                    walk -= 5
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                }, modifier = Modifier.size(48.dp).clip(CircleShape).background(quiet)
+            ) { Icon(Icons.Rounded.Remove, "Subtract five minutes of walking") }
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Label("Leave at $leave", 17, color = pop, font = display)
+                Label("$walk min walk to gate", if (small) 13 else 14, bold = false)
+            }
+            IconButton(
+                enabled = walk < 35, onClick = {
+                    walk += 5
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                }, modifier = Modifier.size(48.dp).clip(CircleShape).background(quiet)
+            ) { Icon(Icons.Rounded.Add, "Add five minutes of walking") }
         }
         PlanLink(j)
     }
@@ -585,6 +745,7 @@ private fun Firefly(j: Journey) = with(Garden.Night) {
 @Composable
 private fun Grove(j: Journey) = with(Garden.Crane) {
     var japanese by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -596,33 +757,54 @@ private fun Grove(j: Journey) = with(Garden.Crane) {
             Label("9 days", 14, bold = false)
         }
     }
-    Art(Modifier.fillMaxWidth().aspectRatio(380f / 194))
+    CraneFlight(Modifier.fillMaxWidth().aspectRatio(380f / 194), japanese)
     Column(
         Modifier.fillMaxWidth().background(button, RoundedCornerShape(0.dp, 0.dp, 40.dp, 40.dp))
-            .padding(start = 22.dp, end = 22.dp, bottom = 22.dp, top = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(start = 22.dp, end = 22.dp, bottom = if (small) 13.dp else 18.dp, top = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(if (small) 7.dp else 10.dp)
     ) {
         FlightStatus(j, onButton)
         GateNotice(j)
-        Label("Gate ${j.gate}", (LocalMeasure.current * .128f).coerceAtMost(65f),
-            color = onButton, font = display, tracking = -1.6f)
-        Label("MXP Terminal 1  ·  Boards 10:25", if (small) 14 else 17,
+        val value = min(53f, LocalMeasure.current * .112f)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Label(if (j.changed) "New gate" else "Gate", 15, color = onButton)
+                Label(j.gate, value, color = tint, font = display, tracking = -1.2f)
+            }
+            Column(Modifier.weight(1.16f), horizontalAlignment = Alignment.End) {
+                Label("Boarding", 15, color = onButton)
+                Label("10:25", value, color = onButton, font = display, tracking = -1.2f)
+            }
+        }
+        Label("MXP Terminal 1  ·  Seat 14A", if (small) 14 else 17,
             color = onButton, bold = false)
         Melt("Flight details", j::flight, fill = tint, text = ink, icon = Icons.Rounded.FlightTakeoff)
     }
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button,
-            onClickLabel = if (japanese) "Show in English" else "Show in Japanese"
-        ) { japanese = !japanese }.heightIn(min = 60.dp).padding(horizontal = 24.dp),
+        Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)
+            .clickable(role = Role.Button,
+                onClickLabel = if (japanese) "Show in English" else "Show in Japanese"
+            ) {
+                japanese = !japanese
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }.heightIn(min = 80.dp).padding(horizontal = 21.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Rounded.Translate, null)
-        Spacer(Modifier.width(10.dp))
-        Label(if (japanese) "到着  ·  東京（羽田）" else "Arrival  ·  Tokyo Haneda", 15,
-            Modifier.weight(1f))
-        Label(if (japanese) "EN" else "日本語", 13, color = button)
+        Spacer(Modifier.width(12.dp))
+        Crossfade(japanese, Modifier.weight(1f), MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "Arrival and local train") { translated ->
+            Column {
+                Label(if (translated) "羽田空港 到着  ·  07:30" else "Haneda arrival  ·  07:30", 15)
+                Label(if (translated) "京急線で品川へ  ·  09:05" else "Train to Shinagawa  ·  09:05", 14, bold = false)
+            }
+        }
+        Spacer(Modifier.width(7.dp))
+        Box(
+            Modifier.width(if (small) 62.dp else 72.dp).background(quiet, CircleShape)
+                .padding(vertical = 8.dp), contentAlignment = Alignment.Center
+        ) { Label(if (japanese) "EN" else "日本語", 13, color = button) }
     }
-    Spacer(Modifier.height(12.dp))
     Box(Modifier.padding(horizontal = 16.dp)) { PlanLink(j) }
 }
 

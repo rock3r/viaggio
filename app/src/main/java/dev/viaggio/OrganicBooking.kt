@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.viaggio
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,9 +28,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -44,6 +49,14 @@ import kotlin.math.sin
 fun OrganicBooking(i: Int, stop: Stop, onPlan: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val night = i == 2
+    // Hide the reference immediately on loss of focus. Only the artwork interpolates.
+    var revealed by remember(stop, i) { mutableStateOf(false) }
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(focused) { if (!focused) revealed = false }
+    val visible = revealed && focused
+    val haptic = LocalHapticFeedback.current
+    val door = animateFloatAsState(if (visible) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(), label = "Slide open the inn")
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val width = maxWidth.coerceAtMost(560.dp)
         val compact = width.value / LocalDensity.current.fontScale < 340
@@ -57,7 +70,9 @@ fun OrganicBooking(i: Int, stop: Stop, onPlan: () -> Unit) {
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(34.dp, 34.dp, 7.dp, 7.dp))
                     .background(head)
             ) {
-                Canvas(Modifier.fillMaxWidth().aspectRatio(380f / 164f)) { kumo(i) }
+                Canvas(Modifier.fillMaxWidth().aspectRatio(380f / 164f)) {
+                    kumo(i, door.value.coerceIn(0f, 1f))
+                }
                 Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 10.dp else 15.dp)) {
                     Text(stop.title, Modifier.semantics { heading() }, color = ink,
                         style = MaterialTheme.typography.headlineLarge,
@@ -76,7 +91,10 @@ fun OrganicBooking(i: Int, stop: Stop, onPlan: () -> Unit) {
                     colors.onTertiaryContainer)
             }
             Spacer(Modifier.height(14.dp))
-            ReservationCode(stop)
+            ReservationCode(visible) {
+                revealed = !visible
+                haptic.performHapticFeedback(if (revealed) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+            }
             Spacer(Modifier.height(6.dp))
             StayNote(Icons.Rounded.Bed, "Queen room  ·  7 nights", "1 guest  ·  Breakfast included")
             StayNote(Icons.Rounded.Train, "Shinjuku Station", "6 min walk from the South exit")
@@ -107,26 +125,20 @@ private fun StayTime(
 }
 
 @Composable
-private fun ReservationCode(stop: Stop) {
-    // Never persist a revealed reference through process death, resizing or app switching.
-    var revealed by remember(stop) { mutableStateOf(false) }
-    val focused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(focused) { if (!focused) revealed = false }
-    val visible = revealed && focused
+private fun ReservationCode(visible: Boolean, toggle: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(if (visible) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
             .pointerHoverIcon(PointerIcon.Hand)
             .semantics { stateDescription = if (visible) "Visible" else "Hidden" }
-            .clickable(role = Role.Button, onClickLabel = if (visible) "Hide code" else "Show code") {
-                revealed = !visible
-            }.padding(horizontal = 18.dp, vertical = 10.dp),
+            .clickable(role = Role.Button, onClickLabel = if (visible) "Hide code" else "Show code", onClick = toggle)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
             Text("Reservation code", style = MaterialTheme.typography.bodyMedium)
             if (visible) {
-                Text("KUMO-7206", fontFamily = Faces.mono, style = MaterialTheme.typography.titleMedium)
+                Text("KUMO-7206", fontFamily = Faces.mono, fontSize = 19.sp, style = MaterialTheme.typography.titleMedium)
             } else {
                 Text("Tap to reveal", style = MaterialTheme.typography.titleMedium)
             }
@@ -169,7 +181,7 @@ private val innPalettes = listOf(
 
 // A street-level cutaway. Drawn in a 380 × 164 viewport so the roof, inn and skyline
 // keep their proportions when a fold opens. The cloud above the door is the inn's crest.
-private fun DrawScope.kumo(variant: Int) {
+private fun DrawScope.kumo(variant: Int, open: Float) {
     val p = innPalettes[variant]
     val night = variant == 2
     val blossom = variant == 1
@@ -261,11 +273,26 @@ private fun DrawScope.kumo(variant: Int) {
             block(p.wall, 229 + k * 11, 119, 7, 32)
         }
         block(p.light, 158, 113, 64, 46)
-        block(p.roof, 188, 118, 4, 41)
-        for (k in 0..3) block(p.accent, 158 + k * 16, 113, 15, 20)
-        block(p.wall, 168, 119, 22, 3)
-        block(p.wall, 192, 119, 20, 3)
+        // The two screens part before the lanterns brighten. In Hanami the cat waits inside.
+        val travel = (open * 21).toInt()
+        block(p.roof, 188 - travel, 115, travel * 2 + 4, 41)
+        if (blossom && open > .5f) {
+            val y = 154 - ((open - .5f) * 32).toInt()
+            dot(p.wall, 190, y, 10)
+            for (x in listOf(183, 197)) {
+                dot(p.wall, x, y - 7, 3)
+                dot(p.roof, if (x == 183) 186 else 194, y, 1)
+            }
+            dot(p.sun, 190, y + 3, 1)
+        }
+        for (k in 0..3) {
+            val shift = if (k < 2) -travel / 2 else travel / 2
+            block(p.accent, 158 + k * 16 + shift, 113, 15, 20)
+        }
+        block(p.wall, 168 - travel / 2, 119, 22, 3)
+        block(p.wall, 192 + travel / 2, 119, 20, 3)
         for (x in listOf(142, 238)) {
+            drawCircle(p.light.copy(alpha = .27f * open), 18f, Offset(x.toFloat(), 124f))
             block(p.roof, x - 4, 113, 8, 24)
             drawOval(p.sun, Offset(x - 9f, 114f), Size(18f, 21f))
             block(p.light, x - 7, 124, 14, 2)
