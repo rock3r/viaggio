@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node service/api.mjs",
     "mcp": "node service/mcp.mjs",
+    "check:trips": "node scripts/check-trips.mjs",
     "check": "node --check service/api.mjs && node --check service/mcp.mjs && node --test test/*.test.mjs"
   }
 }

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f9f9f6">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://viaggio.seebs.biz; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Trip control · Viaggio</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="board.css">
+  <script defer src="board.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" width="0" height="0">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></symbol>
+    <symbol id="reload" viewBox="0 0 24 24"><path d="M20 5v6h-6m6-1a8.5 8.5 0 1 0-.8 7"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  </svg>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 54 44" width="39" height="34" aria-hidden="true">
+        <path d="M1 4h12l14 24L41 4h12L32 40q-5 7-10 0Z" fill="currentColor"/><circle cx="27" cy="8" r="6.8" fill="#163edf"/>
+      </svg>Viaggio
+    </div>
+    <a id="back" href="../index.html"><svg class="icon reverse" aria-hidden="true"><use href="#arrow"/></svg>Gallery</a>
+  </header>
+  <main>
+    <div class="headline">
+      <h1>Trip control</h1>
+      <span class="sample">Simulation</span>
+    </div>
+    <noscript>Turn on JavaScript to connect to a test trip.</noscript>
+    <div class="notice" role="status" id="notice"></div>
+    <div class="layout" id="layout">
+      <div class="ticket" id="ticket">
+        <div class="illustration">
+          <svg viewBox="0 0 620 290" aria-hidden="true" preserveAspectRatio="xMidYMax slice">
+            <defs>
+              <pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.25" fill="#183fe0"/></pattern>
+              <pattern id="windows" width="9" height="11" patternUnits="userSpaceOnUse"><path d="M0 0h3v5H0Z" fill="#b9ccff"/></pattern>
+              <path id="skyline" d="M0 252h17v-34h32v18h9v-53h33v64h14v-19h24v25h9v-45h45v38h9v-69h31v61h15v-22h53v48h14v-29h16v13h14v-45h45v29h11v-68h28v68h9v-23h22v52h40v-39h22v23h21v-54h32v37h21v-52h34v113H0Z"/>
+            </defs>
+            <rect width="620" height="290" fill="#bcd0ff"/>
+            <circle cx="455" cy="124" r="92" fill="#fffdf3"/>
+            <path fill="#799afa" d="M0 228 115 189 200 142 267 90 302 90 359 143 448 189 620 244V290H0Z"/>
+            <path fill="#fffdf3" d="M194 146 267 90H302L373 150 327 127 342 151 299 114 306 140 283 115 239 158 255 125Z"/>
+            <path fill="url(#screen)" d="M0 274 176 217 287 123 256 178 267 184 386 216 498 260H0Z"/>
+            <path d="M0 148Q124 56 270 58T620 125" fill="none" stroke="#173edb" stroke-width="2.5" stroke-dasharray="6 6"/>
+            <g transform="translate(130 79) rotate(-17)"><path fill="#101426" d="M-46 -16 -37 -16 -23 -5 -5 -5 -17 -34 -7 -34 17 -5 39 -5Q54 0 39 5L17 5 -7 34 -17 34 -5 5 -23 5 -37 16 -46 16 -37 0Z"/></g>
+            <g stroke="#101426" fill="none" stroke-width="3.5">
+              <path d="M488 82v22m-44 168c30-36 39-129 43-168h2c4 39 13 132 43 168M463 232l42-46m-33 0 42 46m-36-54 21-32m-22 0 21 32"/>
+              <path d="M471 182h34M463 231h50" stroke-width="8"/>
+            </g>
+            <use href="#skyline" fill="#163edf"/>
+            <use href="#skyline" fill="url(#windows)" opacity=".55"/>
+            <path fill="#163edf" d="M0 259 122 267 324 254 512 264 620 253V290H0Z"/>
+          </svg>
+        </div>
+        <div id="preview">
+          <span class="eyebrow">Demo route &nbsp; / &nbsp; NH 208</span>
+          <div class="route">MXP <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> HND</div>
+          <div class="pair"><span>Milan Malpensa</span><span>Tokyo Haneda</span></div>
+        </div>
+        <section id="flight" aria-label="Flight controls" hidden>
+          <div class="pair eyebrow"><span id="number"></span><span>MXP → HND</span></div>
+          <div class="readout">
+            <div><span class="eyebrow">Gate</span><strong id="gate"></strong></div>
+            <div><span class="eyebrow">Boarding</span><strong id="boarding"></strong><span>Milan time</span></div>
+          </div>
+          <button id="switch" class="white"><span id="switch-label"></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+        </section>
+        <section id="custom" hidden>
+          <span class="eyebrow">Shared itinerary</span>
+          <h2>Bookings only</h2>
+          <p>Gate changes are available on the Tokyo demo flight. You can still add a train to this trip.</p>
+        </section>
+      </div>
+      <section id="connect" aria-labelledby="connect-title">
+        <h2 id="connect-title" tabindex="-1">Connect a trip</h2>
+        <p>In Viaggio on Android, open <b>Share → Share between devices</b> and choose <b>Start sharing</b>.</p>
+        <form id="join" method="post" autocomplete="off">
+          <label for="key">Trip key</label>
+          <input id="key" type="password" placeholder="Paste your 32-character key" spellcheck="false" autocomplete="off" autocapitalize="off" required aria-describedby="privacy">
+          <button type="submit" class="primary">Connect trip<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+        </form>
+        <div class="divider">or</div>
+        <button id="create" class="outline"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Create Tokyo test trip</button>
+        <p class="fine">Start with five fictional bookings. Switch the gate on NH 208 or add a train, then check the change in the app.</p>
+      </section>
+      <section id="dashboard" aria-labelledby="name" hidden>
+        <div class="pair tray">
+          <span class="eyebrow" id="revision"></span>
+          <button id="refresh" class="link"><svg class="icon" aria-hidden="true"><use href="#reload"/></svg>Refresh</button>
+        </div>
+        <h2 id="name" tabindex="-1" dir="auto"></h2>
+        <p class="fine" id="expires"></p>
+        <div class="bar">
+          <button id="copy-key" class="outline"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Copy trip key</button>
+          <button id="leave" class="link">Disconnect</button>
+        </div>
+        <input id="fallback" hidden readonly aria-label="Trip key to copy manually" autocomplete="off" spellcheck="false">
+        <p class="fine">Use this key in <b>Share between devices</b> on Android. Disconnecting clears the key from this page and leaves the trip available on other devices.</p>
+        <div class="list-title"><h3>Itinerary</h3><span class="eyebrow" id="count"></span></div>
+        <ol id="bookings"></ol>
+        <p class="fine" id="empty" hidden>This trip has no bookings yet.</p>
+        <div class="train">
+          <button id="add" class="primary"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg><span id="add-label">Add sample train</span></button>
+          <p id="sample" class="fine"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <p id="privacy"><b>Use fictional trips only.</b> Anyone with the key can view and change the shared trip. Test trips expire after seven days.</p>
+    <span class="eyebrow">Viaggio &nbsp; / &nbsp; Dispatch</span>
+  </footer>
+</body>
+</html>
