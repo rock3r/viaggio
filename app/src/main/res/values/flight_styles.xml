@@ -1,0 +1,31 @@
+<resources>
+    <color name="flight_ink">#171614</color>
+    <color name="flight_ivory">#FFF6DE</color>
+    <color name="flight_orange">#FF702B</color>
+
+    <style name="flight_text">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/flight_ink</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">10sp</item>
+        <item name="android:autoSizeMaxTextSize">16sp</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+    </style>
+
+    <style name="flight_time" parent="flight_text">
+        <item name="android:gravity">end|center_vertical</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:autoSizeMaxTextSize">21sp</item>
+    </style>
+
+    <style name="flight_gate_label" parent="flight_text">
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/flight_ivory</item>
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+    </style>
+</resources>

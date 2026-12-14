@@ -1,43 +1,57 @@
-# Viaggio · Design notes
+# Viaggio design study
 
-**At 09:43 in Milan you have 42 minutes to board.** A design earns its place by making that fact easy to find, keeping the gate current and helping you hand off the right information to a companion.
+## Visual Direction & Domain Exemplars
 
-## Interchange in the beta
+**Relay is the starting point.** Tokyo Tower’s ribbons meet the itinerary at the aircraft and continue down to the train and hotel. That gives the brand a job even after the poster scrolls away. The strongest alternative is Folio: crossing out B12 makes the correction explicit, and its short layout still shows the next train.
 
-Use the four-colour line once per visible window. The line connects bookings and the active station identifies the selection. Place a single value at the decision point, especially the new gate. Keep the old gate subordinate. A departing surface clears before the arriving route appears.
+### Nine finalists, ranked within each family
 
-In compact-height landscape, the itinerary owns the line. The adjacent pane owns actions and details, with boarding time, gate and seat above the first scroll in the standard phone test. The itinerary stays available while a user changes stops. The trip picker lives in Trips. On a personal trip, Today pairs the destination with upcoming bookings and Itinerary pairs the route with the next or selected booking. When a booking has a different UTC offset, show its local clock first and the device equivalent beside it.
+| Family | Design | Display face | Signature | Trade-off |
+| --- | --- | --- | --- | --- |
+| Organic | 1. Orbit | Unbounded | Pistachio `#DBFF38` on pine. A satellite stretches the gate badge around level digits. | Departure has more weight than boarding. |
+| Organic | 2. Cove | Bricolage Grotesque | An elastic lime strip cuts across cobalt `#0D339B`. | The wave takes space from onward plans. |
+| Organic | 3. Bloom | Caprasimo | A persimmon `#C33219` seal opens over a garden. | Decorative numerals ask for a closer look. |
+| Type | 1. Folio | Instrument Serif | A vermilion correction on paper `#F9F6EF`. The sun moves from the city title to the gate. | Test the hairlines outdoors. |
+| Type | 2. Transit | Archivo ExtraCondensed | Black lettering on a platform sign in `#EBF537`. | A cancellation would need a stronger cue than colour. |
+| Type | 3. Scale | Anton | The gate takes the headline position. The word folds against a still photograph. | The wing pushes the seat down on Flight. |
+| Retro | 1. Relay | Asap Condensed | A gold `#FFB91C` route connects the poster to the travel sequence. | Long itineraries may need quieter stripes. |
+| Retro | 2. Vector | Figtree | An orange `#FF602C` wedge holds gate and boarding in the same order on both screens. | The jet competes with the alert. |
+| Retro | 3. Signal | Asap | The sunset becomes a gold `#FFCE55` sign beside a countdown. | A small phone needs a tighter crop. |
 
-## Common ground
+## Color & Atmospheric Polarity
 
-The working [product brief](PRODUCT.md) fixes the traveller, schedule and four booking categories. The Android UX Skills workflow supplied the adaptive and interaction checks. UX Studio provided the original locked Pacific palette, Outfit and Manrope samples. We applied the generated baseline in a scratch theme and replaced its colours and display roles for the three studies. The app builds directly from the Kotlin sources and bundled fonts. It has no Studio runtime requirement.
+Organic pairs a bright gate marker with a deeper field. Type uses neutral photography and one accent. Retro borrows its signal colours from the poster and carries them into a dark itinerary. Dynamic colour is off so each study keeps its intended contrast.
 
-The designs share a Material 3 navigation suite, Android system insets, app bars on detail screens, standard form controls, disclosure sheets and an expressive motion scheme. Each team authored its own Today, itinerary, flight and sample hotel layouts. Import, manual entry and sharing deliberately use the same controls under each design's theme. This keeps errors and consent decisions comparable.
+## Typography & Scannable Hierarchy
 
-| System | Main signal | What moves | Cost to test |
-|---|---|---|---|
-| [Organic](docs/Organic.md) | Deep berry, green and midnight against quieter surfaces. Original vector scenes and distinct silhouettes. | The primary action fuses with its arrow under pressure. A gate can become a large sign. | A drawing may distract from the time. Can someone spot a changed gate while walking? |
-| [Typography](docs/Type.md) | One accent, live numerals, generous cropping and [monochrome city images](docs/photography.md). | Clock replacements cross-fade in place. A rare gate update travels vertically. | At large type the cover yields space to the numbers. Do the links still read as actions? |
-| [Modern retro](docs/Retro.md) | A limited print palette, warm white on dark ink and a recurring route motif. | A change notice opens beside the current flight. The related itinerary updates in place. | The stripe column takes space from long names. Can the diagram handle more stops? |
+Trip names the city, then distinguishes boarding from departure. Flight makes the new gate the headline. Keep the former gate subordinate and explicitly mark it as obsolete. Reserve the display face for short labels, numbers and titles rather than paragraphs or form fields.
 
-## Numbers, names and places
+## Layout, Spatial Architecture & Focal Point
 
-Use Barlow Condensed for tall headings, Outfit for humanist labels, IBM Plex Mono for index marks, Fraunces for softer headlines and Manrope for precise sans-serif text. Each family uses a subset. See [Faces.kt](app/src/main/java/dev/viaggio/Faces.kt) and the [font licenses](docs/licenses). Headings fit the width of the current pane. Booking names wrap. A local date accompanies each travel leg. NH 208 boards at 10:25 and leaves at 11:10. Its 07:30 arrival belongs to the following day.
+Below 600 dp the app uses a short navigation bar. Wider windows get a rail. The adaptive Navigation 3 list-detail strategy decides when both panes fit. With both visible, tapping the flight opens a focused gate view. The gate does not travel between simultaneously visible panes.
 
-## From pocket to desk
+### The small phone changed the result
 
-[MainActivity.kt](app/src/main/java/dev/viaggio/MainActivity.kt) puts Today, Itinerary, Trips and Share in a bar on compact widths and a rail from 600 dp. Navigation 3 chooses a list-detail scene when two panes fit. Today then sits beside the itinerary. Selecting a booking puts its details beside the list. The second pane omits redundant branding. A narrow or short window can change the order of information within the pane. In particular, short landscape windows condense Interchange’s masthead and the type studies can put the numbers first.
+Six independent AI design teams made two studies each. A Clanker panel adapted for design critique used six separate AI directors: art direction, accessibility, wayfinding, typography, motion and Android interaction. They ranked anonymous Trip and Flight captures, then challenged other rankings against compact and wide layouts. This is expert-role critique, not measured traveller behaviour.
 
-The palette button opens **Design studio**. The design is independent of trip state. Switching it keeps added bookings and the current gate. The home widget follows the chosen palette. Pressing the body opens NH 208 and the lower action switches clocks. Pinning depends on launcher support.
+Four directors initially favoured Signal. Its original small layout clipped the gate at 1.3× text. In the second round, three chose Folio, two Relay and one Vector overall. All six ranked Orbit first for organic and Folio first for type. Relay won four retro ballots, Vector two. The small layouts now sacrifice picture height before the gate. The screens shown after that change were checked again, not re-voted.
 
-## Personal trips
+The alternates remain in **Designs**. Melt devoted too much of the first viewport to the landscape. Afterimage made the flight and boarding numbers compete with the reflections. Express repeated its route motif on the tracking control, making an action look ornamental.
 
-A shared planner inherits the selected type, colours and shape family. This keeps dates, confirmation review and permissions in predictable positions. The Tokyo showcase retains its nine hand-authored covers. For another destination, Today uses a wide illustration, a legible title on the surface above it and the next day of upcoming bookings. The [print study](https://rock3r.github.io/viaggio/?prints=1) shows how the same illustration reads as a poster, a cropped header and a thumbnail.
+The next test is a walking glance in bright light. Ask someone to name the current gate and boarding time in Relay and Folio, then find the monorail after arrival. Use a new flight for the second trial so memory cannot answer for the design.
 
-## Interaction and motion
+## Elevation, Shapes & Component States
 
-Two separate AI passes reviewed motion. The first considered travel frequency, attention and repeated use. The second checked transitions and their implementation. We retained the brief fades for peer destinations, added a directional transition to details, made sheets finish closing before removal and reserved the strongest replacement for a changed gate. Keyboard focus draws a line on the organic button. A held press changes its contour. Only the active pane animates or announces the shared change.
+The booking sheets use a scrim and opaque surfaces. Their top corners echo each family: 42 dp for organic, 6 dp for type, 16 dp for retro. Tracking has an explicit on/off label alongside the switch.
 
-We used Material’s built-in motion tokens as the first choice. Fast spatial springs drive small responses and fast effects drive opacity and colour. Standard spatial specs keep numeric and size changes restrained. The gate notice, selected time, tracking label and icon remain meaningful with animations disabled. Haptic feedback accompanies a deliberate tracking interaction. Nothing needs a looping animation to communicate status.
+## Motion & Interaction Signature
 
-The [jury report](docs/jury.md) records disagreements and selection. The [verification record](docs/verification.md) separates emulator observations from outstanding physical-device checks.
+Follow B24 into Flight and back. In Orbit a press pulls the badge around stationary numbers. In Scale scrolling folds the city name. See [MOTION.md](MOTION.md) for reduced motion and shared transitions.
+
+## Android Platform Structure
+
+Each `Study` owns two layouts, artwork, type and a fixed Material 3 colour scheme. A shared `Journey` provides the plans and actions. Material Expressive controls, system insets, the navigation suite, back behaviour and modal sheets stay native.
+
+## Anti-Patterns & Banned Defaults
+
+Crop artwork before hiding the new gate. Keep route decoration off switches and out of form fields. A gate change must still make sense without motion or colour.

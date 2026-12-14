@@ -1,0 +1,5 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/flight_orange" android:bottom="10dp" />
+    <item android:drawable="@color/flight_orange" android:top="3dp" android:bottom="6dp" />
+    <item android:drawable="@color/flight_orange" android:top="7dp" />
+</layer-list>

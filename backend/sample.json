@@ -1,0 +1,8 @@
+{
+  "format": "viaggio/1",
+  "plans": [
+    {"kind": "Train", "title": "Tokyo Monorail", "detail": "Haneda to Hamamatsuchō", "day": 15, "time": "11:20"},
+    {"kind": "Hotel", "title": "Hotel K5", "detail": "Nihonbashi · 6 nights", "day": 15, "time": "15:00"},
+    {"kind": "Train", "title": "Shinkansen Hikari", "detail": "Tokyo to Kyoto", "day": 18, "time": "08:33"}
+  ]
+}

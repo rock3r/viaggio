@@ -1,11 +1,11 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <shortcut android:shortcutId="flight" android:shortcutShortLabel="@string/flight_shortcut" android:icon="@drawable/plane">
-        <intent android:action="dev.viaggio.FLIGHT" android:targetPackage="dev.viaggio" android:targetClass="dev.viaggio.MainActivity"/>
-    </shortcut>
-    <shortcut android:shortcutId="add" android:shortcutShortLabel="@string/add_shortcut" android:icon="@drawable/mark">
-        <intent android:action="dev.viaggio.ADD" android:targetPackage="dev.viaggio" android:targetClass="dev.viaggio.MainActivity"/>
-    </shortcut>
-    <shortcut android:shortcutId="trips" android:shortcutShortLabel="@string/trips_shortcut" android:icon="@drawable/mark">
-        <intent android:action="dev.viaggio.TRIPS" android:targetPackage="dev.viaggio" android:targetClass="dev.viaggio.MainActivity"/>
+    <shortcut
+        android:shortcutId="flight"
+        android:shortcutShortLabel="@string/shortcut_flight"
+        android:icon="@drawable/shortcut_flight">
+        <intent
+            android:action="dev.viaggio.FLIGHT"
+            android:targetPackage="dev.viaggio.lab"
+            android:targetClass="dev.viaggio.MainActivity" />
     </shortcut>
 </shortcuts>

@@ -1,0 +1,3 @@
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#38171614">
+    <item android:drawable="@color/flight_orange" />
+</ripple>

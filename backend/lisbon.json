@@ -1,0 +1,12 @@
+{
+  "format": "viaggio/2",
+  "destination": "Lisbon",
+  "start": "2028-02-28",
+  "end": "2028-03-01",
+  "zone": "Europe/Lisbon",
+  "plans": [
+    {"kind": "Flight", "title": "TP 821", "detail": "Rome FCO to Lisbon LIS", "date": "2028-02-28", "time": "09:30", "zone": "Europe/Rome"},
+    {"kind": "Hotel", "title": "Casa das Andorinhas", "detail": "Alfama · 2 nights", "date": "2028-02-28", "time": "15:00", "zone": "Europe/Lisbon"},
+    {"kind": "Train", "title": "IC", "detail": "Lisbon to Santarém", "date": "2028-02-29", "time": "15:32", "zone": "Europe/Lisbon"}
+  ]
+}

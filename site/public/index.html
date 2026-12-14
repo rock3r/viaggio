@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f7f5ee" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Viaggio · Nine ways to Tokyo</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="studio.js"></script>
+  </head>
+  <body>
+    <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="chat" viewBox="0 0 24 24">
+        <path
+          d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"
+        />
+        <path d="M8 9h8m-8 4h5" />
+      </symbol>
+      <symbol id="link" viewBox="0 0 24 24">
+        <path
+          d="m10 14 4-4m-3-3 2-2a4.25 4.25 0 0 1 6 6l-2 2m-4 4-2 2a4.25 4.25 0 0 1-6-6l2-2"
+        />
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24">
+        <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6" />
+      </symbol>
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+      </symbol>
+      <symbol id="plane" viewBox="0 0 48 48">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M21 9q3-14 6 0l1 9 17 11v4l-17-6-1 11 6 5v2l-9-2-9 2v-2l6-5-1-11-17 6v-4l17-11Z"
+        />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="m5 5 14 14M5 19 19 5" />
+      </symbol>
+    </svg>
+    <header class="wrap">
+      <a class="logo" href="#studio"><img src="mark.svg" alt="" />Viaggio</a>
+      <nav>
+        <a href="#studio">Studies</a><a href="#covers">Covers</a
+        ><a href="#archive">Archive</a><a href="#lab">Trip lab</a>
+      </nav>
+      <div class="toolbar">
+        <button
+          class="round"
+          id="copy"
+          title="Copy invite link to this view"
+          aria-label="Copy invite link to this view"
+        >
+          <svg><use href="#link" /></svg>
+        </button>
+        <button class="pill dark" id="notes">
+          <svg><use href="#chat" /></svg>Feedback<span id="count"></span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="studio">
+        <div class="line">
+          <span>Android design studies</span><i></i
+          ><span
+            >MXP <svg><use href="#plane" /></svg> HND</span
+          >
+        </div>
+        <div class="billboard">
+          <div class="copy">
+            <div class="kicker">
+              <span id="num"></span><span id="family"></span>
+            </div>
+            <h1 id="design"></h1>
+            <p id="idea"></p>
+            <div id="devices" aria-label="Window profile"></div>
+            <div class="spec">
+              <span id="dimensions"></span><span>Press → Gate → Trip</span>
+            </div>
+            <div class="actions">
+              <button class="pill dark" id="note">
+                <svg><use href="#chat" /></svg>Leave a note</button
+              ><a class="pill" id="save" download
+                ><svg><use href="#download" /></svg>MP4</a
+              >
+            </div>
+          </div>
+          <div class="cinema">
+            <div id="stage">
+              <img id="art" alt="" />
+              <div class="stamp" aria-hidden="true">
+                <svg viewBox="0 0 112 112">
+                  <defs>
+                    <path
+                      id="circle"
+                      d="M56 56m-39 0a39 39 0 1 1 78 0a39 39 0 1 1-78 0"
+                    />
+                  </defs>
+                  <circle cx="56" cy="56" r="53" />
+                  <circle cx="56" cy="56" r="34" />
+                  <text>
+                    <textPath href="#circle" textLength="244">
+                      VIAGGIO ✳ TOKYO ✳ NH 208 ✳
+                    </textPath>
+                  </text>
+                  <use href="#plane" x="31" y="31" width="50" height="50" />
+                </svg>
+              </div>
+              <div id="frame">
+                <video id="film" muted playsinline loop preload="auto"></video>
+              </div>
+              <button
+                class="round"
+                id="expandFilm"
+                aria-label="Expand recording"
+                title="Expand recording"
+              >
+                <svg><use href="#expand" /></svg>
+              </button>
+            </div>
+            <div class="transport">
+              <button id="play" aria-label="Play"></button
+              ><output id="clock">0:00</output
+              ><input
+                id="scrub"
+                type="range"
+                aria-label="Seek recording"
+                min="0"
+                max="5"
+                step="0.001"
+                value="0"
+              /><select id="speed" aria-label="Playback speed">
+                <option value="0.25">0.25×</option>
+                <option value="0.5" selected>0.5×</option>
+                <option value="1">1×</option>
+                <option value="2">2×</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="picks" aria-label="Choose a study"></div>
+        <div class="tip">
+          <span>Nine ways to Tokyo</span
+          ><span>36 films · Jetpack Compose · Android 16 emulator</span>
+        </div>
+      </section>
+      <section id="covers" aria-labelledby="coverTitle">
+        <div class="line">
+          <span>01 / Covers</span><i></i><span>Open to flip or pin a note</span>
+        </div>
+        <div class="split">
+          <h2 id="coverTitle">Trip covers.</h2>
+          <p>
+            Both versions of each cover use the same brief and reference prints.
+            Viaggio stores them offline. If there’s no match, you’ll see the
+            wing. <a href="#personal">See them in the app ↓</a>
+          </p>
+        </div>
+        <div id="proofs">
+          <strong>Reference prints</strong>
+        </div>
+        <div class="row" id="personal">
+          <h3>Personal trips</h3>
+          <span>Relay · Android 16</span>
+          <div class="actions">
+            <button
+              class="round"
+              id="previousTrips"
+              aria-label="Previous trip screens"
+              disabled
+            >
+              ←
+            </button>
+            <button class="round" id="nextTrips" aria-label="Next trip screens">
+              →
+            </button>
+          </div>
+        </div>
+        <div id="trips" class="rail" aria-label="Personal trip screens"></div>
+      </section>
+      <section id="archive">
+        <div class="line">
+          <span>02 / Archive</span><i></i
+          ><a href="archive/viaggio/index.html" target="_blank"
+            >Compare side by side ↗</a
+          >
+        </div>
+        <div class="split">
+          <h2>
+            Ten minutes<br />
+            to board.
+          </h2>
+          <p>
+            It’s 13:25 at Malpensa. You have ten minutes to find the new gate.
+            Can you spot it, check your seat and find tomorrow’s train? Explore
+            the full journey below. Open a screen to flip between the first and
+            revised takes.
+          </p>
+        </div>
+        <div class="row">
+          <select id="edition" aria-label="Study to review"></select>
+          <button class="pill" id="original">▶ Original film</button>
+        </div>
+        <div id="screens" class="rail"></div>
+        <div class="row">
+          <h3>Destination prints</h3>
+          <a href="archive/Prints.jpg" target="_blank">View collection ↗</a>
+        </div>
+        <div id="prints" class="rail"></div>
+        <div class="row">
+          <h3>Beyond the app</h3>
+          <span>Android system surfaces</span>
+        </div>
+        <div id="native" class="rail"></div>
+        <div class="row">
+          <h3>From inbox to itinerary</h3>
+          <span>Booking and transfer flow</span>
+        </div>
+        <div id="journey" class="rail"></div>
+        <div class="split">
+          <h2>The shortlist.</h2>
+          <p>
+            Six AI design directors critiqued twelve anonymous studies. Four
+            initially backed Signal, until they tried a short phone with larger
+            text. Folio took three final votes, Relay two and Vector one. This
+            was a design exercise, not a traveller study.
+          </p>
+        </div>
+        <div class="shelf">
+          <a href="archive/Nine-ways-to-Tokyo.mp4"
+            ><strong>Watch the group reel ↗</strong
+            ><small>Three families · Nine original takes</small></a
+          >
+          <a href="archive/Viaggio-jury.zip"
+            ><strong>Jury book ↓</strong
+            ><small>Six ballots · All twelve candidates</small></a
+          >
+          <a href="archive/Viaggio-gallery.zip"
+            ><strong>Original gallery ↓</strong
+            ><small>Offline comparison · Screens &amp; films</small></a
+          >
+          <a href="archive/Films.zip"
+            ><strong>Motion collection ↓</strong
+            ><small>All 36 updated films · MP4</small></a
+          >
+          <a href="archive/Viaggio-source.zip"
+            ><strong>Source code ↓</strong
+            ><small>Tokyo study · Compose, API &amp; MCP</small></a
+          >
+          <a href="archive/Viaggio-lab.apk"
+            ><strong>Try on Android ↓</strong
+            ><small>Tokyo study APK · Android 10+</small></a
+          >
+        </div>
+        <details>
+          <summary>Review the original boards and the three alternates</summary>
+          <div id="boards"></div>
+        </details>
+        <details>
+          <summary>How we recorded the motion</summary>
+          <p>
+            We captured individual Compose frames on a phone emulator, stepping
+            the animation clock by 32 ms. Each clip holds the trip and gate
+            briefly for reading. The four sizes are Android window overrides,
+            including a flat, expanded foldable. They show layout changes, not
+            hinge behaviour or real-time frame pacing. Clips start at half
+            speed. Choose 1× for the original transition timing.
+          </p>
+        </details>
+      </section>
+      <section id="lab">
+        <div class="line">
+          <span>03 / Trip lab</span><i></i><span>14–21 May 2027</span>
+        </div>
+        <div class="split">
+          <h2>Pack a plan.</h2>
+          <p>
+            Add a fictional booking here. Everyone with the link can see it. In
+            the <a href="archive/Viaggio-lab.apk">Android app</a>, go to
+            <b>Add → Open trip link</b>. Paste the review link and tap
+            <b>Review plans</b>. You can also download the trip file and choose
+            <b>Open trip file</b>. Review new entries before merging. Your phone
+            never uploads its bookings.
+          </p>
+        </div>
+        <div class="labgrid">
+          <div>
+            <div id="itinerary"></div>
+            <div class="actions">
+              <button class="pill dark" id="copyTrip">Copy review link</button
+              ><a class="pill" href="api/trip" download="Tokyo.json"
+                >Trip file ↓</a
+              >
+            </div>
+          </div>
+          <form id="planForm">
+            <h3>Add a sample booking</h3>
+            <div class="fields">
+              <label
+                >Type<select name="kind">
+                  <option>Train</option>
+                  <option>Flight</option>
+                  <option>Hotel</option>
+                  <option>Parking</option>
+                </select></label
+              ><label>May 2027<select name="day" id="day"></select></label
+              ><label
+                >Local time<input
+                  name="time"
+                  type="time"
+                  required
+                  value="10:30"
+              /></label>
+            </div>
+            <label
+              >Name<input
+                name="title"
+                required
+                maxlength="80"
+                placeholder="Fuji Excursion" /></label
+            ><label
+              >Route or location<input
+                name="detail"
+                maxlength="120"
+                placeholder="Shinjuku to Kawaguchiko"
+            /></label>
+            <button class="pill dark">Add to shared trip</button
+            ><output aria-live="polite"></output>
+          </form>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="logo" href="#studio"><img src="mark.svg" alt="" />Viaggio</a
+      ><span>Simulated journey · Milan to Tokyo</span
+      ><a href="#studio">Back to top ↑</a>
+    </footer>
+    <dialog id="light" aria-labelledby="mediaTitle">
+      <div class="row">
+        <h3 id="mediaTitle" aria-live="polite"></h3>
+        <button class="pill" id="flip" hidden>View original</button>
+        <button class="round close" aria-label="Close">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div id="media"></div>
+      <div class="row">
+        <button class="pill dark" id="mediaNote">Leave a note</button>
+        <button id="zoom" aria-controls="media" hidden>Full size</button>
+        <a id="downloadMedia" download>Download ↓</a>
+      </div>
+    </dialog>
+    <dialog id="drawer">
+      <div class="row">
+        <h3>Feedback</h3>
+        <button class="round close" aria-label="Close">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <form id="comment">
+        <strong id="context"></strong
+        ><label
+          >Your name<input
+            id="author"
+            required
+            maxlength="80"
+            autocomplete="given-name"
+            placeholder="Name or initials" /></label
+        ><label
+          >Your note<textarea
+            id="body"
+            required
+            rows="3"
+            maxlength="3000"
+            placeholder="What caught your eye?"
+          ></textarea></label
+        ><button class="pill dark">Post feedback</button
+        ><output aria-live="polite"></output
+        ><small>Anyone with the invite link can read and post here.</small>
+      </form>
+      <div class="row">
+        <h4>Discussion</h4>
+        <select id="filter" aria-label="Filter notes">
+          <option value="all">All studies</option>
+          <option value="current">This study</option>
+        </select>
+      </div>
+      <div id="feed"></div>
+    </dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

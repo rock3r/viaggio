@@ -1,0 +1,27 @@
+<resources>
+    <string name="flight_widget_name">NH 208 · Demo</string>
+    <string name="flight_widget_description">Check the new gate, boarding time and seat for the demo flight to Tokyo.</string>
+    <string name="flight_number">NH 208</string>
+    <string name="flight_demo">DEMO</string>
+    <string name="flight_route">MXP → HND</string>
+    <string name="flight_seat">Seat 18A</string>
+    <string name="flight_boarding">Boards</string>
+    <string name="flight_departs">Departs</string>
+    <string name="flight_origin">MXP T1</string>
+    <string name="flight_destination">HND T3</string>
+    <string name="flight_board_time">13:35</string>
+    <string name="flight_departure">14:15</string>
+    <string name="flight_arrival">10:05 +1</string>
+    <string name="flight_new_gate">NEW GATE</string>
+    <string name="flight_gate">B24</string>
+    <string name="flight_old_gate">Was B12</string>
+    <string name="flight_details">Details\u2002→</string>
+    <string name="flight_times">←\u2002Times</string>
+    <string name="flight_times_description">Demo flight NH 208, Milan to Tokyo. Gate changed from B12 to B24. Boarding 13:35, departure 14:15.</string>
+    <string name="flight_details_description">Demo flight NH 208. Gate changed from B12 to B24. Seat 18A. Milan terminal 1 at 14:15, Tokyo terminal 3 at 10:05 the next day.</string>
+
+    <string name="flight_channel">Flight tracking · Demo</string>
+    <string name="flight_notification_title">Demo · Gate B24 · NH 208</string>
+    <string name="flight_notification_text">Was B12 · Boards 13:35 · Departs 14:15</string>
+    <string name="flight_notification_expanded">Gate changed from B12. Boarding at 13:35.\nMilan MXP 14:15 → Tokyo HND 10:05 (+1)</string>
+</resources>

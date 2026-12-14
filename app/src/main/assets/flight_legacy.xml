@@ -1,0 +1,7 @@
+<!-- Early Android 16 AppSearch releases read only the original registration format. -->
+<appfunctions>
+    <appfunction>
+        <function_id>dev.viaggio.FlightFunction#getFlightStatus</function_id>
+        <enabled_by_default>true</enabled_by_default>
+    </appfunction>
+</appfunctions>
